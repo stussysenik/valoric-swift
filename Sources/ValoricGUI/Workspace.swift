@@ -1,0 +1,240 @@
+/// System C: Workspace — the unified workspace.
+/// Three modes (Design, Logic, Motion) with persistent bottom rail.
+
+import SwiftUI
+
+public enum WorkspaceMode: String, Sendable { case design, logic, motion }
+
+public struct Workspace: View {
+    public let t: Token
+    @State private var mode: WorkspaceMode = .design
+    @State private var zoom = 100
+    @State private var themeMode: ThemeMode = .dark
+    @State private var showLeftPanel = true
+    @State private var showRightPanel = true
+
+    public init(t: Token) { self.t = t }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            // Top toolbar
+            topToolbar
+
+            Div(t: t)
+
+            // Main area
+            HStack(spacing: 0) {
+                if showLeftPanel {
+                    leftPanel
+                    Rectangle().fill(t.border).frame(width: 1)
+                }
+
+                // Canvas
+                canvas
+
+                if showRightPanel {
+                    Rectangle().fill(t.border).frame(width: 1)
+                    rightPanel
+                }
+            }
+
+            Div(t: t)
+
+            // Bottom rail
+            bottomRail
+
+            // Status strip
+            StatusStrip(left: mode.rawValue, right: "\(zoom)%", t: t)
+        }
+        .background(t.bg)
+    }
+
+    var topToolbar: some View {
+        HStack(spacing: 16) {
+            // Left cluster
+            HStack(spacing: 8) {
+                Text("Untitled")
+                    .font(.system(size: t.label, weight: .semibold))
+                    .foregroundColor(t.text)
+                Btn("Insert", kind: .ghost, t: t) {}
+            }
+
+            Spacer()
+
+            // Center cluster
+            HStack(spacing: 4) {
+                Btn("−", kind: .ghost, t: t) { zoom = max(25, zoom - 25) }
+                Text("\(zoom)%")
+                    .font(.system(size: t.caption))
+                    .foregroundColor(t.textFaint)
+                    .frame(width: 40)
+                Btn("+", kind: .ghost, t: t) { zoom = min(400, zoom + 25) }
+            }
+
+            Spacer()
+
+            // Right cluster
+            HStack(spacing: 8) {
+                Btn(themeMode == .dark ? "Mono" : "Theme", kind: .ghost, t: t) {
+                    themeMode = themeMode == .dark ? .light : .dark
+                }
+                Btn("Golem", kind: .ghost, t: t) {}
+                Btn("History", kind: .ghost, t: t) {}
+                Btn("Publish", kind: .primary, t: t) {}
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 40)
+        .background(t.surface)
+    }
+
+    var leftPanel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Layers")
+                .font(.system(size: t.label, weight: .semibold))
+                .foregroundColor(t.textDim)
+                .padding(12)
+            Div(t: t)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    layerRow("Screen", icon: "rectangle")
+                    layerRow("Stack", icon: "rectangle.stack")
+                    layerRow("Text", icon: "textformat")
+                    layerRow("Button", icon: "rectangle.and.hand.point.up.left")
+                }
+                .padding(8)
+            }
+        }
+        .frame(width: 200)
+        .background(t.surface)
+    }
+
+    var rightPanel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Inspector")
+                .font(.system(size: t.label, weight: .semibold))
+                .foregroundColor(t.textDim)
+                .padding(12)
+            Div(t: t)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    inspectorRow("Width", value: "100")
+                    inspectorRow("Height", value: "100")
+                    inspectorRow("X", value: "0")
+                    inspectorRow("Y", value: "0")
+                    Div(t: t).padding(.vertical, 4)
+                    inspectorRow("Color", value: "accent")
+                    inspectorRow("Radius", value: "4")
+                }
+                .padding(12)
+            }
+        }
+        .frame(width: 200)
+        .background(t.surface)
+    }
+
+    var canvas: some View {
+        ZStack {
+            // Grid background
+            t.bg
+
+            // Infinite grid pattern
+            Canvas { context, size in
+                let gridSize: CGFloat = 16
+                context.stroke(
+                    Path { path in
+                        for x in stride(from: 0, to: size.width, by: gridSize) {
+                            path.move(to: CGPoint(x: x, y: 0))
+                            path.addLine(to: CGPoint(x: x, y: size.height))
+                        }
+                        for y in stride(from: 0, to: size.height, by: gridSize) {
+                            path.move(to: CGPoint(x: 0, y: y))
+                            path.addLine(to: CGPoint(x: size.width, y: y))
+                        }
+                    },
+                    with: .color(t.border.opacity(0.3)),
+                    lineWidth: 0.5
+                )
+            }
+
+            // Document content
+            RoundedRectangle(cornerRadius: t.radius("card"))
+                .stroke(t.border, lineWidth: 1)
+                .frame(width: 375, height: 667)
+                .overlay(
+                    VStack(spacing: 16) {
+                        Text("Hello")
+                            .font(.system(size: t.title))
+                            .foregroundColor(t.text)
+                        Btn("Tap", kind: .primary, t: t) {}
+                    }
+                )
+        }
+    }
+
+    var bottomRail: some View {
+        HStack(spacing: 0) {
+            ForEach([WorkspaceMode.design, .logic, .motion], id: \.self) { m in
+                Button(action: { mode = m }) {
+                    VStack(spacing: 4) {
+                        Image(systemName: m.icon)
+                            .font(.system(size: 16))
+                        Text(m.label)
+                            .font(.system(size: t.caption))
+                    }
+                    .foregroundColor(mode == m ? t.accent : t.textDim)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(height: 48)
+        .background(t.surface)
+    }
+
+    func layerRow(_ name: String, icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 12))
+                .foregroundColor(t.textDim)
+            Text(name)
+                .font(.system(size: t.label))
+                .foregroundColor(t.text)
+            Spacer()
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(t.surface2)
+        .clipShape(RoundedRectangle(cornerRadius: t.radius("control")))
+    }
+
+    func inspectorRow(_ label: String, value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: t.caption))
+                .foregroundColor(t.textFaint)
+            Spacer()
+            Text(value)
+                .font(.system(size: t.caption, weight: .medium))
+                .foregroundColor(t.text)
+        }
+    }
+}
+
+extension WorkspaceMode {
+    var icon: String {
+        switch self {
+        case .design: return "paintbrush"
+        case .logic: return "arrow.triangle.branch"
+        case .motion: return "waveform"
+        }
+    }
+    var label: String {
+        switch self {
+        case .design: return "Design"
+        case .logic: return "Logic"
+        case .motion: return "Motion"
+        }
+    }
+}
