@@ -104,6 +104,13 @@ func emitNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
 
     case .checkout(label: let label, _):
         return "Button(\"\(escape(label))\") { }"
+
+    case .each(let src, let kids):
+        if kids.isEmpty {
+            return "ForEach(\(src)) { }"
+        }
+        let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+        return "ForEach(\(src)) {\n\(childIndent)\(children)\n\(indent)}"
     }
 }
 
@@ -140,7 +147,7 @@ func emitReactNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
         let children = kids.map { emitReactChild($0, config: config, depth: depth + 1) }.joined(separator: "\n")
         return "\(indent)<div style={{display:'flex', flexDirection:'\(flexDir)'}}>\n\(children)\n\(indent)</div>"
     case .text(let content):
-        return "\(indent)<\(p>\)\(content)</\(p)>"
+        return "\(indent)<p>\(content)</p>"
     case .button(label: let label, _):
         return "\(indent)<button>\(label)</button>"
     default:

@@ -12,6 +12,7 @@ public struct Workspace: View {
     @State private var themeMode: ThemeMode = .dark
     @State private var showLeftPanel = true
     @State private var showRightPanel = true
+    @StateObject private var factory = FactoryState()
 
     public init(t: Token) { self.t = t }
 
@@ -29,8 +30,17 @@ public struct Workspace: View {
                     Rectangle().fill(t.border).frame(width: 1)
                 }
 
-                // Canvas
-                canvas
+                // Canvas — live IR render or grid
+                Group {
+                    if let app = factory.irApp {
+                        IrView(app: app, t: t)
+                    } else {
+                        canvas
+                    }
+                }
+
+                // Factory panel (right)
+                FactoryPanel(factory: factory, t: t)
 
                 if showRightPanel {
                     Rectangle().fill(t.border).frame(width: 1)

@@ -26,7 +26,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ValoricKernelTests",
-            dependencies: ["ValoricKernel"],
+            dependencies: ["ValoricKernel", "ValoricIR"],
             path: "Tests/ValoricKernelTests"
         ),
 

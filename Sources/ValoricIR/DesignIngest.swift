@@ -10,25 +10,35 @@
 ///   ```
 
 import Foundation
+import ValoricKernel
 
 /// One parsed line item from a design spec.
-struct SpecItem: Sendable {
-    let kind: String
-    let label: String
-    let style: IrStyle?
+public struct SpecItem: Sendable {
+    public let kind: String
+    public let label: String
+    public let style: IrStyle?
+    public init(kind: String, label: String, style: IrStyle? = nil) {
+        self.kind = kind; self.label = label; self.style = style
+    }
 }
 
 /// A parsed section (container) from a design spec.
-struct SpecSection: Sendable {
-    let name: String
-    let items: [SpecItem]
+public struct SpecSection: Sendable {
+    public let name: String
+    public let items: [SpecItem]
+    public init(name: String, items: [SpecItem]) {
+        self.name = name; self.items = items
+    }
 }
 
 /// A fully parsed design spec.
-struct Spec: Sendable {
-    let appName: String
-    let sections: [SpecSection]
-    let tokens: [String: String]
+public struct Spec: Sendable {
+    public let appName: String
+    public let sections: [SpecSection]
+    public let tokens: [String: String]
+    public init(appName: String, sections: [SpecSection], tokens: [String: String]) {
+        self.appName = appName; self.sections = sections; self.tokens = tokens
+    }
 }
 
 /// Parse a DESIGN.md string into a structured spec.

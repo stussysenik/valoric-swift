@@ -3,15 +3,16 @@
 /// The factory's "worker" in the generation → gate → refusal → repair loop.
 
 import Foundation
+import ValoricKernel
 
 /// A proposal is a set of IR edits the Golem wants to apply.
 public struct Proposal: Sendable {
-    let id: String
-    let brief: String
-    let additions: [Node]
-    let removals: [NodeId]
-    let modifications: [(NodeId, NodeKind)]
-    let timestamp: Int
+    public let id: String
+    public let brief: String
+    public let additions: [Node]
+    public let removals: [NodeId]
+    public let modifications: [(NodeId, NodeKind)]
+    public let timestamp: Int
 
     public init(brief: String, additions: [Node] = [], removals: [NodeId] = [], modifications: [(NodeId, NodeKind)] = []) {
         self.id = "p\(Int.random(in: 0...99999))"
@@ -25,9 +26,13 @@ public struct Proposal: Sendable {
 
 /// Result of a gate check on a proposal.
 public struct GateResult: Sendable {
-    let passed: Bool
-    let refusals: [Refusal]
-    let proposal: Proposal
+    public let passed: Bool
+    public let refusals: [Refusal]
+    public let proposal: Proposal
+
+    public init(passed: Bool, refusals: [Refusal], proposal: Proposal) {
+        self.passed = passed; self.refusals = refusals; self.proposal = proposal
+    }
 
     static func accept(_ p: Proposal) -> GateResult {
         GateResult(passed: true, refusals: [], proposal: p)
