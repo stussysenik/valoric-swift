@@ -43,16 +43,33 @@ public func emit(_ app: IrApp, config: EmitConfig = .default) -> String {
 func emitSwiftUI(_ app: IrApp, config: EmitConfig) -> String {
     var lines: [String] = []
 
-    // Header
     lines.append("import SwiftUI")
     lines.append("")
+
+    // State variables for cells
     lines.append("struct ContentView: View {")
+    for cell in app.cells {
+        switch cell.ty {
+        case .int:
+            lines.append("\t@State private var \(cell.id): Int = \(initialLiteral(cell.initial))")
+        case .str:
+            lines.append("\t@State private var \(cell.id): String = \(initialLiteral(cell.initial))")
+        case .bool:
+            lines.append("\t@State private var \(cell.id): Bool = \(initialLiteral(cell.initial))")
+        case .list:
+            lines.append("\t@State private var \(cell.id): [Any] = []")
+        case .rec:
+            lines.append("\t@State private var \(cell.id): [String: Any] = [:]")
+        }
+    }
+    if !app.cells.isEmpty {
+        lines.append("")
+    }
     lines.append("\tvar body: some View {")
     lines.append("\t\(config.indent)\(emitNode(app.root, config: config, depth: 2))")
     lines.append("\t}")
     lines.append("}")
 
-    // Preview
     if config.includePreview {
         lines.append("")
         lines.append("#Preview {")
@@ -63,54 +80,143 @@ func emitSwiftUI(_ app: IrApp, config: EmitConfig) -> String {
     return lines.joined(separator: "\n")
 }
 
+func initialLiteral(_ val: Val?) -> String {
+    guard let val else { return "0" }
+    switch val {
+    case .int(let i): return String(i)
+    case .str(let s): return "\"\(s)\""
+    case .bool(let b): return b ? "true" : "false"
+    case .list: return "[]"
+    case .rec: return "[:]"
+    }
+}
+
 func emitNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
     let indent = String(repeating: config.indent, count: depth)
     let childIndent = String(repeating: config.indent, count: depth + 1)
 
+    let styled: String
     switch node.k {
-    case .stack(let dir, _, let kids):
+    case .stack(let dir, let gap, let kids):
         let axis = dir == .v ? "VStack" : "HStack"
+        let spacing = rankToSpacing(gap)
         if kids.isEmpty {
-            return "\(axis) { }"
+            styled = "\(axis)(spacing: \(spacing)) { }"
+        } else {
+            let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+            styled = "\(axis)(spacing: \(spacing)) {\n\(childIndent)\(children)\n\(indent)}"
         }
-        let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
-        return "\(axis) {\n\(childIndent)\(children)\n\(indent)}"
 
     case .text(let content):
-        return "Text(\"\(escape(content))\")"
+        styled = "Text(\"\(escape(content))\")"
 
-    case .button(label: let label, _):
-        return "Button(\"\(escape(label))\") { }"
+    case .button(label: let label, let act):
+        let action = emitAction(act)
+        styled = "Button(\"\(escape(label))\") { \(action) }"
 
     case .input(let cell, let placeholder):
-        return "TextField(\"\(escape(placeholder))\", text: .constant(\"\"))"
+        styled = "TextField(\"\(escape(placeholder))\", text: $\(cell))"
 
     case .img(src: let src, alt: let alt):
-        return "Image(\"\(escape(src))\") // \(escape(alt))"
+        styled = "Image(\"\(escape(src))\") // \(escape(alt))"
 
-    case .grid(_, _, let kids):
+    case .grid(_, let gap, let kids):
+        let spacing = rankToSpacing(gap)
         if kids.isEmpty {
-            return "Grid { }"
+            styled = "Grid(horizontalSpacing: \(spacing), verticalSpacing: \(spacing)) { }"
+        } else {
+            let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+            styled = "Grid(horizontalSpacing: \(spacing), verticalSpacing: \(spacing)) {\n\(childIndent)\(children)\n\(indent)}"
         }
-        let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
-        return "Grid {\n\(childIndent)\(children)\n\(indent)}"
 
     case .screen(_, let kids):
         if kids.isEmpty {
-            return "NavigationStack { }"
+            styled = "NavigationStack { }"
+        } else {
+            let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+            styled = "NavigationStack {\n\(childIndent)\(children)\n\(indent)}"
         }
-        let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
-        return "NavigationStack {\n\(childIndent)\(children)\n\(indent)}"
 
     case .checkout(label: let label, _):
-        return "Button(\"\(escape(label))\") { }"
+        styled = "Button(\"\(escape(label))\") { }"
 
     case .each(let src, let kids):
         if kids.isEmpty {
-            return "ForEach(\(src)) { }"
+            styled = "ForEach(\(src), id: \\.self) { _ in }"
+        } else {
+            let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+            styled = "ForEach(\(src), id: \\.self) { _ in\n\(childIndent)\(children)\n\(indent)}"
         }
-        let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
-        return "ForEach(\(src)) {\n\(childIndent)\(children)\n\(indent)}"
+    }
+
+    // Apply style modifiers
+    if let style = node.style {
+        return styled + emitStyle(style)
+    }
+    return styled
+}
+
+func emitAction(_ act: ActionData?) -> String {
+    guard let act else { return "" }
+    switch act {
+    case .set(let cell, let to): return "\(cell) = \(valToSwift(to))"
+    case .incr(let cell): return "\(cell) += 1"
+    case .toggle: return "// toggle"
+    case .append: return "// append"
+    case .drop: return "// drop"
+    case .patch: return "// patch"
+    case .move: return "// move"
+    }
+}
+
+func valToSwift(_ val: Val) -> String {
+    switch val {
+    case .int(let i): return String(i)
+    case .str(let s): return "\"\(s)\""
+    case .bool(let b): return b ? "true" : "false"
+    case .list: return "[]"
+    case .rec: return "[:]"
+    }
+}
+
+func emitStyle(_ style: IrStyle) -> String {
+    var mods: [String] = []
+    if let fg = style.fg {
+        mods.append(".foregroundColor(\(colorName(fg)))")
+    }
+    if let bg = style.bg {
+        mods.append(".background(\(colorName(bg)))")
+    }
+    if let pad = style.pad {
+        mods.append(".padding(\(rankToSpacing(pad)))")
+    }
+    if let radius = style.radius {
+        mods.append(".clipShape(RoundedRectangle(cornerRadius: \(radius)))")
+    }
+    return mods.isEmpty ? "" : mods.joined(separator: "\n")
+}
+
+func colorName(_ hex: String) -> String {
+    switch hex.lowercased() {
+    case "accent": return ".blue"
+    case "danger": return ".red"
+    case "text": return ".primary"
+    case "text-dim", "text-faint": return ".secondary"
+    case "surface", "surface-2": return ".gray.opacity(0.1)"
+    case "bg": return ".clear"
+    default: return ".primary"
+    }
+}
+
+func rankToSpacing(_ rank: SpaceRank) -> CGFloat {
+    switch rank {
+    case .micro: return 2
+    case .inline: return 4
+    case .withinGroup: return 8
+    case .groupPad: return 12
+    case .betweenGroups: return 16
+    case .betweenSections: return 24
+    case .page: return 32
     }
 }
 
@@ -208,7 +314,7 @@ func emitFlutterNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
         return "TextField(decoration: InputDecoration(hintText: '\(placeholder)'))"
     case .img(src: let src, alt: _):
         return "Image.network('\(src)')"
-    case .each(let src, let kids):
+    case .each(_, let kids):
         if kids.isEmpty { return "ListView(children: [])" }
         let children = kids.map { emitFlutterChild($0, config: config, depth: depth + 1) }.joined(separator: ",\n\(indent)\t")
         return "ListView(children: [\(indent)\t\(children)\(indent)])"

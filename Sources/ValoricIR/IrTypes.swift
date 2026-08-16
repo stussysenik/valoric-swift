@@ -215,3 +215,44 @@ public struct IrApp: Codable, Sendable, Equatable {
         self.root = root; self.clock = clock; self.fork = fork
     }
 }
+
+// ── Mutation — pure transforms on the IR tree ────────────────────────
+
+/// Mutate a node's style by id, recursively walking the tree.
+public func setNodeStyle(_ app: IrApp, _ nodeId: String, _ style: IrStyle?) -> IrApp {
+    let newRoot = mutateNodeStyle(app.root, nodeId, style)
+    return IrApp(v: app.v, cells: app.cells, edges: app.edges, root: newRoot, clock: app.clock, fork: app.fork)
+}
+
+func mutateNodeStyle(_ node: Node, _ nodeId: String, _ style: IrStyle?) -> Node {
+    if node.id == nodeId {
+        return Node(id: node.id, k: node.k, style: style, role: node.role)
+    }
+    // Recurse into container children
+    let newK: NodeKind
+    switch node.k {
+    case .stack(let dir, let gap, let kids):
+        newK = .stack(dir: dir, gap: gap, kids: kids.map { entry in
+            ChildEntry(id: entry.id, pos: entry.pos, k: mutateNodeStyle(Node(id: entry.id, k: entry.k, style: entry.style, role: entry.role), nodeId, style).k, style: entry.style, role: entry.role, x: entry.x, y: entry.y, w: entry.w, h: entry.h)
+        })
+    case .grid(let cols, let gap, let kids):
+        newK = .grid(cols: cols, gap: gap, kids: kids.map { entry in
+            ChildEntry(id: entry.id, pos: entry.pos, k: mutateNodeStyle(Node(id: entry.id, k: entry.k, style: entry.style, role: entry.role), nodeId, style).k, style: entry.style, role: entry.role, x: entry.x, y: entry.y, w: entry.w, h: entry.h)
+        })
+    case .screen(_, let kids):
+        newK = .screen(at: "", kids: kids.map { entry in
+            ChildEntry(id: entry.id, pos: entry.pos, k: mutateNodeStyle(Node(id: entry.id, k: entry.k, style: entry.style, role: entry.role), nodeId, style).k, style: entry.style, role: entry.role, x: entry.x, y: entry.y, w: entry.w, h: entry.h)
+        })
+    default:
+        newK = node.k
+    }
+    return Node(id: node.id, k: newK, style: node.style, role: node.role)
+}
+
+/// Update a cell's initial value.
+public func updateCell(_ app: IrApp, _ cellId: String, _ value: Val) -> IrApp {
+    let newCells = app.cells.map { cell in
+        cell.id == cellId ? Cell(id: cell.id, ty: cell.ty, initial: value, from: cell.from) : cell
+    }
+    return IrApp(v: app.v, cells: newCells, edges: app.edges, root: app.root, clock: app.clock, fork: app.fork)
+}

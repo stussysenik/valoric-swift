@@ -216,3 +216,78 @@ public struct Rail: View {
         .background(t.surface)
     }
 }
+
+// ── Stepper binding ─────────────────────────────────────────────────
+
+public struct StepperBinding: View {
+    public let t: Token
+    public let label: String
+    @State private var rank: SpaceRank
+    public let onChange: (SpaceRank) -> Void
+
+    public init(label: String, value: SpaceRank, t: Token, onChange: @escaping (SpaceRank) -> Void) {
+        self.label = label
+        self._rank = State(initialValue: value)
+        self.t = t
+        self.onChange = onChange
+    }
+
+    public var body: some View {
+        HStack {
+            Text(label)
+                .font(.system(size: t.caption))
+                .foregroundColor(t.textFaint)
+            Spacer()
+            Button("−") {
+                if let newRank = shiftRank(-1) {
+                    rank = newRank
+                    onChange(newRank)
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(t.textDim)
+            Text("\(rankPoints(rank))")
+                .font(.system(size: t.caption))
+                .foregroundColor(t.text)
+                .frame(width: 24)
+            Button("+") {
+                if let newRank = shiftRank(1) {
+                    rank = newRank
+                    onChange(newRank)
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(t.textDim)
+        }
+    }
+
+    func shiftRank(_ delta: Int) -> SpaceRank? {
+        let all: [SpaceRank] = [.micro, .inline, .withinGroup, .groupPad, .betweenGroups, .betweenSections, .page]
+        guard let idx = all.firstIndex(of: rank) else { return nil }
+        let newIdx = idx + delta
+        guard newIdx >= 0 && newIdx < all.count else { return nil }
+        return all[newIdx]
+    }
+
+    func rankPoints(_ rank: SpaceRank) -> Int {
+        switch rank {
+        case .micro: return 2
+        case .inline: return 4
+        case .withinGroup: return 8
+        case .groupPad: return 12
+        case .betweenGroups: return 16
+        case .betweenSections: return 24
+        case .page: return 32
+        }
+    }
+}
+
+func colorValue(_ name: String) -> Color {
+    switch name {
+    case "accent": return Color(hex: 0x5C7CFF)
+    case "danger": return Color(hex: 0xFF5C5C)
+    case "text": return Color(hex: 0x111118)
+    case "surface": return Color(hex: 0xE5E5E8)
+    default: return .clear
+    }
+}

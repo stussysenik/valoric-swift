@@ -2,6 +2,7 @@
 /// Three modes (Design, Logic, Motion) with persistent bottom rail.
 
 import SwiftUI
+import ValoricIR
 
 public enum WorkspaceMode: String, Sendable { case design, logic, motion }
 
@@ -128,13 +129,46 @@ public struct Workspace: View {
             Div(t: t)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    inspectorRow("Width", value: "100")
-                    inspectorRow("Height", value: "100")
-                    inspectorRow("X", value: "0")
-                    inspectorRow("Y", value: "0")
-                    Div(t: t).padding(.vertical, 4)
-                    inspectorRow("Color", value: "accent")
-                    inspectorRow("Radius", value: "4")
+                    if let nodeId = factory.selectedNodeId {
+                        inspectorRow("ID", value: nodeId)
+                        Div(t: t).padding(.vertical, 4)
+                    }
+                    // Spacing controls
+                    Text("Spacing")
+                        .font(.system(size: t.caption))
+                        .foregroundColor(t.textFaint)
+                    StepperBinding(
+                        label: "Pad",
+                        value: .withinGroup,
+                        t: t
+                    ) { newRank in
+                        factory.mutate { app in
+                            setNodeStyle(app, factory.selectedNodeId ?? "", IrStyle(pad: newRank))
+                        }
+                    }
+                    // Color control
+                    Text("Style")
+                        .font(.system(size: t.caption, weight: .medium))
+                        .foregroundColor(t.textFaint)
+                        .padding(.top, 8)
+                    HStack(spacing: 8) {
+                        ForEach(["accent", "danger", "text", "surface"], id: \.self) { color in
+                            Button(action: {
+                                factory.mutate { app in
+                                    setNodeStyle(app, factory.selectedNodeId ?? "", IrStyle(fg: color))
+                                }
+                            }) {
+                                RoundedRectangle(cornerRadius: t.radius("control"))
+                                    .fill(colorValue(color))
+                                    .frame(width: 32, height: 32)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: t.radius("control"))
+                                            .stroke(t.border, lineWidth: 1)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
                 .padding(12)
             }

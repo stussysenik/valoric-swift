@@ -54,6 +54,8 @@ final class IrLogicTests: XCTestCase {
         let code = emit(app, config: EmitConfig(target: .swiftUI, includePreview: false))
         XCTAssertTrue(code.contains("import SwiftUI"))
         XCTAssertFalse(code.contains("#Preview"))
+        XCTAssertTrue(code.contains("@State private var count: Int = 0"))
+        XCTAssertTrue(code.contains("@State private var name: String = \"\""))
     }
 
     // ── Design ingest: edge cases ─────────────────────────────────────

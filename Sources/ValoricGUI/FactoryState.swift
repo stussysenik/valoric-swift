@@ -36,10 +36,25 @@ public final class FactoryState: ObservableObject {
     @Published var target: Target = .swiftUI
     @Published var errorMessage: String?
     @Published var gateLog: [String] = []
+    @Published var selectedNodeId: String?
 
     private let golem = Golem()
 
     public init() {}
+
+    /// Select a node in the IR tree (Inspector target).
+    public func select(_ nodeId: String) {
+        selectedNodeId = nodeId
+    }
+
+    /// Apply a node style mutation and refresh the emitted code.
+    public func mutate(_ mutation: (IrApp) -> IrApp) {
+        guard let app = irApp else { return }
+        irApp = mutation(app)
+        // Re-emit with new IR
+        let config = EmitConfig(target: target, includePreview: true)
+        emittedCode = emit(irApp!, config: config)
+    }
 
     /// Load a sample spec for demonstration.
     public func loadSample() {
