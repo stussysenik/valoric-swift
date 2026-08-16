@@ -100,6 +100,52 @@ final class IrLogicTests: XCTestCase {
         }
     }
 
+    // ── Spec → cells/edges generation ─────────────────────────────────
+
+    func testSpecToIrGeneratesCellsForInput() {
+        let input = """
+        # App Form
+        ## Fields
+        - Input: your@email.com
+        """
+        let spec = try! parseSpec(input)
+        let ir = try! specToIr(spec)
+        XCTAssertFalse(ir.cells.isEmpty, "Input should generate a cell")
+        XCTAssertEqual(ir.cells.first?.ty, .str)
+        XCTAssertFalse(ir.edges.isEmpty, "Input should generate an edge")
+    }
+
+    func testSpecToIrGeneratesCellsForButton() {
+        let input = """
+        # App Counter
+        ## Actions
+        - Button: +1
+        """
+        let spec = try! parseSpec(input)
+        let ir = try! specToIr(spec)
+        XCTAssertFalse(ir.cells.isEmpty, "Button should generate a cell")
+        XCTAssertEqual(ir.cells.first?.ty, .int)
+        // Button action should be incr
+        if case .button(_, let act) = ir.root.k {
+            if case .incr = act {
+                // pass
+            } else {
+                XCTFail("Button should have incr action")
+            }
+        }
+    }
+
+    func testSpecToIrStaticTextHasNoCells() {
+        let input = """
+        # App Static
+        ## Header
+        - Text: Hello World
+        """
+        let spec = try! parseSpec(input)
+        let ir = try! specToIr(spec)
+        XCTAssertTrue(ir.cells.isEmpty, "Static text should not generate cells")
+    }
+
     // ── Golem: edge cases ─────────────────────────────────────────────
 
     func testGolemEmptyBrief() {

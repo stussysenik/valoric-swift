@@ -112,13 +112,34 @@ public func parseSpec(_ raw: String) throws -> Spec {
 public func specToIr(_ spec: Spec) throws -> IrApp {
     var allKids: [ChildEntry] = []
     var nodeId = 0
+    var cells: [Cell] = []
+    var edges: [EdgeData] = []
+    var cellId = 0
 
     for section in spec.sections {
         var sectionKids: [ChildEntry] = []
         for item in section.items {
             let id = "n\(nodeId)"
             nodeId += 1
-            let nodeKind = try parseItemKind(item)
+            var nodeKind = try parseItemKind(item)
+
+            // Generate cells for interactive nodes
+            switch nodeKind {
+            case .input(let cell, let placeholder):
+                let cid = "c\(cellId)"
+                cellId += 1
+                cells.append(Cell(id: cid, ty: .str, initial: .str("")))
+                nodeKind = .input(cell: cid, placeholder: placeholder)
+                edges.append(EdgeData(src: cid, fn: .idStr, dst: id, slot: .text))
+            case .button(let label, _):
+                let cid = "c\(cellId)"
+                cellId += 1
+                cells.append(Cell(id: cid, ty: .int, initial: .int(0)))
+                nodeKind = .button(label: label, act: .incr(cell: cid))
+            default:
+                break
+            }
+
             let entry = ChildEntry(
                 id: id, pos: "", k: nodeKind,
                 style: item.style, role: .none
@@ -141,7 +162,7 @@ public func specToIr(_ spec: Spec) throws -> IrApp {
         k: .stack(dir: .v, gap: .betweenSections, kids: allKids)
     )
 
-    return IrApp(v: 1, cells: [], edges: [], root: root)
+    return IrApp(v: 1, cells: cells, edges: edges, root: root)
 }
 
 /// Parse a spec item kind string into a NodeKind.
