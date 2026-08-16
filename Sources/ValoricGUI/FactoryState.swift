@@ -71,6 +71,13 @@ public final class FactoryState: ObservableObject {
         }
     }
 
+    /// Re-emit for the current target without re-running the pipeline.
+    public func reEmit() {
+        guard let app = irApp else { return }
+        let config = EmitConfig(target: target, includePreview: true)
+        emittedCode = emit(app, config: config)
+    }
+
     /// Load a sample spec for demonstration.
     public func loadSample() {
         specText = SampleSpec.counter

@@ -54,7 +54,10 @@ public struct FactoryPanel: View {
                     // Target selector
                     HStack(spacing: 8) {
                         ForEach([Target.swiftUI, .react, .flutter], id: \.self) { tgt in
-                            Button(action: { factory.target = tgt }) {
+                            Button(action: {
+                                factory.target = tgt
+                                factory.reEmit()
+                            }) {
                                 Text(tgt.name)
                                     .font(.system(size: t.caption, weight: .medium))
                                     .foregroundColor(factory.target == tgt ? .white : t.textDim)
