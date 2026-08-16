@@ -89,6 +89,8 @@ public struct Workspace: View {
                 Btn(themeMode == .dark ? "Mono" : "Theme", kind: .ghost, t: t) {
                     themeMode = themeMode == .dark ? .light : .dark
                 }
+                Btn("Undo", kind: .ghost, t: t) { factory.undo() }
+                    .disabled(!factory.canUndo)
                 Btn("Golem", kind: .ghost, t: t) {}
                 Btn("History", kind: .ghost, t: t) {}
                 Btn("Publish", kind: .primary, t: t) {}

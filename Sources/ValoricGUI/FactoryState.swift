@@ -39,6 +39,9 @@ public final class FactoryState: ObservableObject {
     @Published var selectedNodeId: String?
 
     private let golem = Golem()
+    private var undoStack: [IrApp] = []
+
+    public var canUndo: Bool { undoStack.count > 1 }
 
     public init() {}
 
@@ -50,10 +53,22 @@ public final class FactoryState: ObservableObject {
     /// Apply a node style mutation and refresh the emitted code.
     public func mutate(_ mutation: (IrApp) -> IrApp) {
         guard let app = irApp else { return }
+        undoStack.append(app)
         irApp = mutation(app)
         // Re-emit with new IR
         let config = EmitConfig(target: target, includePreview: true)
         emittedCode = emit(irApp!, config: config)
+    }
+
+    /// Undo the last mutation.
+    public func undo() {
+        guard undoStack.count > 1 else { return }
+        undoStack.removeLast()
+        irApp = undoStack.last
+        let config = EmitConfig(target: target, includePreview: true)
+        if let app = irApp {
+            emittedCode = emit(app, config: config)
+        }
     }
 
     /// Load a sample spec for demonstration.
