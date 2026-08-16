@@ -291,3 +291,74 @@ func colorValue(_ name: String) -> Color {
     default: return .clear
     }
 }
+
+// ── Device frame ─────────────────────────────────────────────────────
+
+public enum DeviceKind: String, Sendable { case iphone, mac }
+
+public struct DeviceFrame<Content: View>: View {
+    public let device: DeviceKind
+    public let content: Content
+    public let t: Token
+
+    public init(device: DeviceKind = .iphone, t: Token, @ViewBuilder content: () -> Content) {
+        self.device = device
+        self.t = t
+        self.content = content()
+    }
+
+    public var body: some View {
+        Group {
+            if device == .iphone {
+                iphoneBody
+            } else {
+                macBody
+            }
+        }
+        .shadow(color: .black.opacity(0.2), radius: 20, y: 8)
+    }
+
+    @ViewBuilder
+    var iphoneBody: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 28)
+                .fill(t.surface2)
+                .frame(width: 375, height: 767)
+            RoundedRectangle(cornerRadius: 20)
+                .fill(t.bg)
+                .frame(width: 359, height: 651)
+                .overlay(
+                    ScrollView { content.frame(width: 359) }
+                        .frame(width: 359, height: 651)
+                )
+            Capsule().fill(t.surface2).frame(width: 120, height: 28).offset(y: -310)
+            Capsule().fill(t.border).frame(width: 100, height: 4).offset(y: 350)
+        }
+        .scaleEffect(0.85)
+    }
+
+    @ViewBuilder
+    var macBody: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Circle().fill(Color(hex: 0xFF5F57)).frame(width: 10, height: 10)
+                Circle().fill(Color(hex: 0xFEBC2E)).frame(width: 10, height: 10)
+                Circle().fill(Color(hex: 0x28C840)).frame(width: 10, height: 10)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 28)
+            .frame(maxWidth: .infinity)
+            .background(t.surface2)
+
+            ScrollView { content.frame(maxWidth: .infinity) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(t.bg)
+
+            Rectangle().fill(t.surface2).frame(width: 80, height: 12)
+            Rectangle().fill(t.surface2).frame(width: 120, height: 6).clipShape(Capsule())
+        }
+        .frame(width: 600, height: 420)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(t.border, lineWidth: 1))
+    }
+}

@@ -11,6 +11,7 @@ public struct Workspace: View {
     @State private var mode: WorkspaceMode = .design
     @State private var zoom = 100
     @State private var themeMode: ThemeMode = .dark
+    @State private var deviceKind: DeviceKind = .iphone
     @State private var showLeftPanel = true
     @State private var showRightPanel = true
     @StateObject private var factory = FactoryState()
@@ -88,6 +89,9 @@ public struct Workspace: View {
             HStack(spacing: 8) {
                 Btn(themeMode == .dark ? "Mono" : "Theme", kind: .ghost, t: t) {
                     themeMode = themeMode == .dark ? .light : .dark
+                }
+                Btn(deviceKind == .iphone ? "iPhone" : "Mac", kind: .ghost, t: t) {
+                    deviceKind = deviceKind == .iphone ? .mac : .iphone
                 }
                 Btn("Undo", kind: .ghost, t: t) { factory.undo() }
                     .disabled(!factory.canUndo)
@@ -203,18 +207,30 @@ public struct Workspace: View {
                 )
             }
 
-            // Document content
-            RoundedRectangle(cornerRadius: t.radius("card"))
-                .stroke(t.border, lineWidth: 1)
-                .frame(width: 375, height: 667)
-                .overlay(
+            // Live IR render in device frame
+            if let app = factory.irApp {
+                DeviceFrame(device: deviceKind, t: t) {
+                    IrView(app: app, t: t)
+                        .onTapGesture {
+                            // Deselect on background tap
+                            factory.selectedNodeId = nil
+                        }
+                }
+            } else {
+                // Placeholder
+                DeviceFrame(device: deviceKind, t: t) {
                     VStack(spacing: 16) {
-                        Text("Hello")
+                        Text("Describe your app in the Factory")
                             .font(.system(size: t.title))
-                            .foregroundColor(t.text)
-                        Btn("Tap", kind: .primary, t: t) {}
+                            .foregroundColor(t.textDim)
+                            .multilineTextAlignment(.center)
+                        Btn("Load Sample", kind: .primary, t: t) {
+                            factory.loadSample()
+                        }
                     }
-                )
+                    .padding(32)
+                }
+            }
         }
     }
 
