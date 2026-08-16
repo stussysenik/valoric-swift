@@ -46,6 +46,17 @@ func emitSwiftUI(_ app: IrApp, config: EmitConfig) -> String {
     lines.append("import SwiftUI")
     lines.append("")
 
+    // Entry point
+    lines.append("@main")
+    lines.append("struct GeneratedApp: App {")
+    lines.append("\tvar body: some Scene {")
+    lines.append("\t\tWindowGroup {")
+    lines.append("\t\t\tContentView()")
+    lines.append("\t\t}")
+    lines.append("\t}")
+    lines.append("}")
+    lines.append("")
+
     // State variables for cells
     lines.append("struct ContentView: View {")
     for cell in app.cells {
@@ -67,6 +78,17 @@ func emitSwiftUI(_ app: IrApp, config: EmitConfig) -> String {
     }
     lines.append("\tvar body: some View {")
     lines.append("\t\(config.indent)\(emitNode(app.root, config: config, depth: 2))")
+    lines.append("\t}")
+    lines.append("}")
+    lines.append("")
+
+    // Color hex helper
+    lines.append("extension Color {")
+    lines.append("\tinit(hex: UInt32) {")
+    lines.append("\t\tlet r = Double((hex >> 16) & 0xFF) / 255.0")
+    lines.append("\t\tlet g = Double((hex >> 8) & 0xFF) / 255.0")
+    lines.append("\t\tlet b = Double(hex & 0xFF) / 255.0")
+    lines.append("\t\tself.init(red: r, green: g, blue: b)")
     lines.append("\t}")
     lines.append("}")
 
