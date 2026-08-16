@@ -7,11 +7,11 @@ import XCTest
 final class TemplateTests: XCTestCase {
 
     func testTemplateCount() {
-        XCTAssertEqual(templates.count, 5)
+        XCTAssertEqual(templates.count, 6)
     }
 
     func testTemplateIds() {
-        XCTAssertEqual(templates.map { $0.id }, ["store", "portfolio", "restaurant", "saas", "blog"])
+        XCTAssertEqual(templates.map { $0.id }, ["store", "storeNav", "portfolio", "restaurant", "saas", "blog"])
     }
 
     func testFindTemplate() {
