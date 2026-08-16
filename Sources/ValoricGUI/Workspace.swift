@@ -52,6 +52,11 @@ public struct Workspace: View {
 
             Div(t: t)
 
+            // History scrubber (hypertime)
+            if factory.historyCount > 1 {
+                historyScrubber
+            }
+
             // Bottom rail
             bottomRail
 
@@ -257,6 +262,38 @@ public struct Workspace: View {
             }
         }
         .frame(height: 48)
+        .background(t.surface)
+    }
+
+    var historyScrubber: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(.system(size: 12))
+                .foregroundColor(t.textFaint)
+
+            Slider(
+                value: Binding(
+                    get: { Double(factory.historyIndex) },
+                    set: { factory.viewHistory(Int($0)) }
+                ),
+                in: 0...Double(max(factory.historyCount - 1, 1)),
+                step: 1
+            )
+            .accentColor(t.accent)
+
+            Text("\(factory.historyIndex + 1)/\(factory.historyCount)")
+                .font(.system(size: t.caption, design: .monospaced))
+                .foregroundColor(factory.isViewingHistory ? t.accent : t.textFaint)
+                .frame(width: 44)
+
+            if factory.isViewingHistory {
+                Btn("Latest", kind: .ghost, t: t) {
+                    factory.returnToLatest()
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 32)
         .background(t.surface)
     }
 

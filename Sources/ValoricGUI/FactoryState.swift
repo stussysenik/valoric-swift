@@ -37,11 +37,14 @@ public final class FactoryState: ObservableObject {
     @Published var errorMessage: String?
     @Published var gateLog: [String] = []
     @Published var selectedNodeId: String?
+    @Published var historyIndex: Int = 0
 
     private let golem = Golem()
     private var undoStack: [IrApp] = []
 
     public var canUndo: Bool { undoStack.count > 1 }
+    public var historyCount: Int { undoStack.count }
+    public var isViewingHistory: Bool { historyIndex < undoStack.count - 1 }
 
     public init() {}
 
@@ -55,6 +58,7 @@ public final class FactoryState: ObservableObject {
         guard let app = irApp else { return }
         undoStack.append(app)
         irApp = mutation(app)
+        historyIndex = undoStack.count - 1
         // Re-emit with new IR
         let config = EmitConfig(target: target, includePreview: true)
         emittedCode = emit(irApp!, config: config)
@@ -65,10 +69,29 @@ public final class FactoryState: ObservableObject {
         guard undoStack.count > 1 else { return }
         undoStack.removeLast()
         irApp = undoStack.last
+        historyIndex = undoStack.count - 1
         let config = EmitConfig(target: target, includePreview: true)
         if let app = irApp {
             emittedCode = emit(app, config: config)
         }
+    }
+
+    /// View a specific point in history (hypertime).
+    public func viewHistory(_ index: Int) {
+        guard index >= 0 && index < undoStack.count else { return }
+        historyIndex = index
+        irApp = undoStack[index]
+        let config = EmitConfig(target: target, includePreview: true)
+        emittedCode = emit(irApp!, config: config)
+    }
+
+    /// Return to the latest state.
+    public func returnToLatest() {
+        guard !undoStack.isEmpty else { return }
+        irApp = undoStack.last
+        historyIndex = undoStack.count - 1
+        let config = EmitConfig(target: target, includePreview: true)
+        emittedCode = emit(irApp!, config: config)
     }
 
     /// Re-emit for the current target without re-running the pipeline.
