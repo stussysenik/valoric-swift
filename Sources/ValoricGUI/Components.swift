@@ -3,6 +3,9 @@
 
 import SwiftUI
 import ValoricIR
+#if canImport(AppKit)
+import AppKit
+#endif
 
 // ── Block ─────────────────────────────────────────────────────────────
 
@@ -370,5 +373,27 @@ public struct DeviceFrame<Content: View>: View {
         .frame(width: 600, height: 420)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(t.border, lineWidth: 1))
+    }
+}
+
+/// Export emitted code to a file via save dialog.
+public func export(code: String, target: Target) {
+    #if canImport(AppKit)
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = "Generated\(target.name).\(fileExtension(target))"
+    panel.allowedContentTypes = [.plainText]
+    panel.begin { result in
+        if result == .OK, let url = panel.url {
+            try? code.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+    #endif
+}
+
+func fileExtension(_ target: Target) -> String {
+    switch target {
+    case .swiftUI: return "swift"
+    case .react: return "tsx"
+    case .flutter: return "dart"
     }
 }

@@ -75,6 +75,13 @@ public struct FactoryPanel: View {
                         Task { await factory.runPipeline() }
                     }
 
+                    // Export
+                    if !factory.emittedCode.isEmpty {
+                        Btn("Export", kind: .secondary, t: t) {
+                            export(code: factory.emittedCode, target: factory.target)
+                        }
+                    }
+
                     // Load sample
                     Btn("Load Sample", kind: .ghost, t: t) {
                         factory.loadSample()
