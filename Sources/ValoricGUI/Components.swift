@@ -41,6 +41,8 @@ public struct Btn: View {
         self.label = label; self.kind = kind; self.t = t; self.action = action
     }
 
+    @State private var pressed = false
+
     public var body: some View {
         Button(action: action) {
             Text(label)
@@ -50,8 +52,16 @@ public struct Btn: View {
                 .background(backgroundColor)
                 .foregroundColor(foregroundColor)
                 .clipShape(RoundedRectangle(cornerRadius: t.radius("pill")))
+                .scaleEffect(pressed ? 0.95 : 1.0)
+                .animation(.easeOut(duration: t.motion("fast")), value: pressed)
         }
         .buttonStyle(.plain)
+        .onLongPressGesture(minimumDuration: 0, maximumDistance: .infinity) {
+            // press ended
+            pressed = false
+        } onPressingChanged: { pressing in
+            pressed = pressing
+        }
     }
 
     var backgroundColor: Color {

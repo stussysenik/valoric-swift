@@ -212,10 +212,14 @@ public struct Workspace: View {
                 DeviceFrame(device: deviceKind, t: t) {
                     IrView(app: app, t: t)
                         .onTapGesture {
-                            // Deselect on background tap
                             factory.selectedNodeId = nil
                         }
                 }
+                .transition(.asymmetric(
+                    insertion: .scale(scale: 0.95).combined(with: .opacity),
+                    removal: .opacity
+                ))
+                .animation(.easeOut(duration: t.motion("base")), value: factory.irApp)
             } else {
                 // Placeholder
                 DeviceFrame(device: deviceKind, t: t) {
@@ -230,6 +234,7 @@ public struct Workspace: View {
                     }
                     .padding(32)
                 }
+                .transition(.opacity)
             }
         }
     }
