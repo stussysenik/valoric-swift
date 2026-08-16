@@ -50,7 +50,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ValoricGUITests",
-            dependencies: ["ValoricGUI"],
+            dependencies: ["ValoricIR"],
             path: "Tests/ValoricGUITests"
         ),
 
@@ -68,7 +68,7 @@ let package = Package(
         // ── CLI: entry point ───────────────────────────────────────────────
         .executableTarget(
             name: "ValoricCLI",
-            dependencies: ["ValoricKernel", "ValoricIR"],
+            dependencies: ["ValoricKernel", "ValoricIR", "ValoricServer"],
             path: "Sources/ValoricCLI"
         ),
     ]

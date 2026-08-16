@@ -4,9 +4,9 @@
 import Vapor
 import ValoricKernel
 
-public func configure(_ app: Application) throws {
+public func configure(_ app: Application, port: Int = 4640) throws {
     app.http.server.configuration.hostname = "127.0.0.1"
-    app.http.server.configuration.port = 4640
+    app.http.server.configuration.port = port
 
     // Directory-backed store for persistence
     let store = DirStore(path: "./store")
@@ -45,7 +45,7 @@ public func configure(_ app: Application) throws {
         let syncReq = try req.content.decode(SyncRequest.self)
         var log = store.loadLog(project) ?? Log()
         for event in syncReq.events {
-            log.append(event)
+            _ = log.append(event)
         }
         try store.saveLog(project, log)
         return Response(status: .ok)
@@ -71,10 +71,11 @@ public func configure(_ app: Application) throws {
     }
 }
 
-public func runServer() async throws {
-    let app = try await Application.make(.detect())
+public func runServer(port: Int = 4640) async throws {
+    let env = Environment(name: "production", arguments: ["valoric"])
+    let app = try await Application.make(env)
     do {
-        try configure(app)
+        try configure(app, port: port)
         try await app.execute()
     } catch {
         app.logger.report(error: error)

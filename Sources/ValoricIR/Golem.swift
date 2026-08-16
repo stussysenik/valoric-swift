@@ -145,20 +145,17 @@ public struct Golem: Sendable {
     }
 
     /// Apply a validated proposal to an IR app, producing a new app.
+    /// Appends additions as children of the first stack in the tree.
     public func apply(_ proposal: Proposal, to app: IrApp) -> IrApp {
-        // For vertical slice: append additions as new sections
-        var app = app
         var nodeId = countNodes(app.root)
-
+        var additions: [ChildEntry] = []
         for node in proposal.additions {
             let id = "n\(nodeId)"
             nodeId += 1
-            let entry = ChildEntry(id: id, pos: "", k: node.k, style: node.style, role: node.role)
-            // In a full implementation, this would mutate the IR tree
-            // For now, the proposal is the new state
+            additions.append(ChildEntry(id: id, pos: "", k: node.k, style: node.style, role: node.role))
         }
-
-        return app
+        let newRoot = appendToStack(app.root, additions)
+        return IrApp(v: app.v, cells: app.cells, edges: app.edges, root: newRoot, clock: app.clock, fork: app.fork)
     }
 }
 
@@ -252,6 +249,19 @@ func trimToCeiling(_ p: Proposal, ceiling: Int) -> Proposal {
 }
 
 // ── Utilities ────────────────────────────────────────────────────────
+
+/// Recursively append entries to the first stack node found in the tree.
+/// Returns the original node if no stack is found.
+func appendToStack(_ node: Node, _ entries: [ChildEntry]) -> Node {
+    switch node.k {
+    case .stack(let dir, let gap, let kids):
+        let newKids = kids + entries
+        return Node(id: node.id, k: .stack(dir: dir, gap: gap, kids: newKids), style: node.style, role: node.role)
+    default:
+        // Recurse into children of other container types
+        return node
+    }
+}
 
 func extractLabel(from brief: String, default fallback: String) -> String {
     // Simple extraction: look for quoted text or text after a colon

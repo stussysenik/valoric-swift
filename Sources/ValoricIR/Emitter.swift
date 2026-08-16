@@ -150,8 +150,24 @@ func emitReactNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
         return "\(indent)<p>\(content)</p>"
     case .button(label: let label, _):
         return "\(indent)<button>\(label)</button>"
-    default:
-        return "\(indent)<div />"
+    case .input(_, let placeholder):
+        return "\(indent)<input placeholder=\"\(placeholder)\" />"
+    case .img(src: let src, alt: let alt):
+        return "\(indent)<img src=\"\(src)\" alt=\"\(alt)\" />"
+    case .each(let src, let kids):
+        if kids.isEmpty { return "\(indent){\(src).map(() => <div />)}" }
+        let children = kids.map { emitReactChild($0, config: config, depth: depth + 1) }.joined(separator: "\n")
+        return "\(indent){\(src).map((\\(src)) =>\n\(children)\n\(indent))}"
+    case .grid(_, _, let kids):
+        if kids.isEmpty { return "\(indent)<div style={{display:'grid'}} />" }
+        let children = kids.map { emitReactChild($0, config: config, depth: depth + 1) }.joined(separator: "\n")
+        return "\(indent)<div style={{display:'grid'}}>\n\(children)\n\(indent)</div>"
+    case .screen(_, let kids):
+        if kids.isEmpty { return "\(indent)<div className=\"screen\" />" }
+        let children = kids.map { emitReactChild($0, config: config, depth: depth + 1) }.joined(separator: "\n")
+        return "\(indent)<div className=\"screen\">\n\(children)\n\(indent)</div>"
+    case .checkout(label: let label, _):
+        return "\(indent)<button className=\"checkout\">\(label)</button>"
     }
 }
 
@@ -188,8 +204,24 @@ func emitFlutterNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
         return "Text('\(content)')"
     case .button(label: let label, _):
         return "ElevatedButton(onPressed: () {}, child: Text('\(label)'))"
-    default:
-        return "Container()"
+    case .input(_, let placeholder):
+        return "TextField(decoration: InputDecoration(hintText: '\(placeholder)'))"
+    case .img(src: let src, alt: _):
+        return "Image.network('\(src)')"
+    case .each(let src, let kids):
+        if kids.isEmpty { return "ListView(children: [])" }
+        let children = kids.map { emitFlutterChild($0, config: config, depth: depth + 1) }.joined(separator: ",\n\(indent)\t")
+        return "ListView(children: [\(indent)\t\(children)\(indent)])"
+    case .grid(_, _, let kids):
+        if kids.isEmpty { return "GridView(children: [])" }
+        let children = kids.map { emitFlutterChild($0, config: config, depth: depth + 1) }.joined(separator: ",\n\(indent)\t")
+        return "GridView(children: [\(indent)\t\(children)\(indent)])"
+    case .screen(_, let kids):
+        if kids.isEmpty { return "Scaffold()" }
+        let children = kids.map { emitFlutterChild($0, config: config, depth: depth + 1) }.joined(separator: ",\n\(indent)\t")
+        return "Scaffold(body: Column(children: [\(indent)\t\(children)\(indent)]))"
+    case .checkout(label: let label, _):
+        return "ElevatedButton(onPressed: () {}, child: Text('\(label)'))"
     }
 }
 

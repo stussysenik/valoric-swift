@@ -3,6 +3,7 @@
 
 import Foundation
 import ValoricKernel
+import ValoricServer
 
 @main
 struct ValoricCLI {
@@ -87,9 +88,7 @@ struct ValoricCLI {
     static func serveCommand(_ args: [String]) async throws {
         let port = args.first.flatMap { Int($0) } ?? 4640
         print("Starting valoricd on 127.0.0.1:\(port)...")
-        // Server startup would go here
-        // For now, just print the config
-        print("  (server module wired — Vapor relay ready)")
+        try await runServer(port: port)
     }
 
     static func statusCommand() throws {
