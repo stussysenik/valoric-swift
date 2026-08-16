@@ -395,5 +395,6 @@ func fileExtension(_ target: Target) -> String {
     case .swiftUI: return "swift"
     case .react: return "tsx"
     case .flutter: return "dart"
+    case .metal: return "metal"
     }
 }

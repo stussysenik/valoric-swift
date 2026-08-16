@@ -157,4 +157,58 @@ final class PropertyTests: XCTestCase {
         // Same count — no duplicates added
         XCTAssertEqual(local.count, 2)
     }
+
+    // ── Metal emission ──────────────────────────────────────────────────
+
+    func testEmitMetalContainsShaderSurface() {
+        let shader = ChildEntry(id: "shd", pos: "0", k: .shader(pipeline: "particle", threads: "16"))
+        let inc = ChildEntry(id: "inc", pos: "1", k: .button(label: "+", act: .incr(cell: "count")))
+        let root = Node(id: "root", k: .stack(dir: .v, gap: .withinGroup, kids: [shader, inc]))
+        let app = IrApp(v: 1, cells: [Cell(id: "count", ty: .int, initial: .int(0))], edges: [], root: root)
+        let code = emit(app, config: EmitConfig(target: .metal, includePreview: true))
+        XCTAssertTrue(code.contains("MTKShaderView(pipeline: \"particle\")"))
+        XCTAssertTrue(code.contains("MTKView"))
+        XCTAssertTrue(code.contains("UIViewRepresentable"))
+        XCTAssertTrue(code.contains("import MetalKit"))
+        XCTAssertTrue(code.contains("import Metal"))
+    }
+
+    func testEmitMetalContainsShaderSource() {
+        let shader = Node(id: "shd", k: .shader(pipeline: "default", threads: "16"))
+        let app = IrApp(v: 1, cells: [], edges: [], root: shader)
+        let shaderCode = emitMetalShader(shader)
+        XCTAssertTrue(shaderCode.contains("#include <metal_stdlib>"))
+        XCTAssertTrue(shaderCode.contains("vertex VertexOut vertexMain"))
+        XCTAssertTrue(shaderCode.contains("fragment float4 fragmentMain"))
+    }
+
+    func testEmitMetalEmptyCellsNoState() {
+        let shader = Node(id: "shd", k: .shader(pipeline: "default", threads: "16"))
+        let app = IrApp(v: 1, cells: [], edges: [], root: shader)
+        let code = emit(app, config: EmitConfig(target: .metal, includePreview: false))
+        XCTAssertFalse(code.contains("@State"))
+    }
+
+    // ── Vapor-styled React emission ────────────────────────────────────
+
+    func testEmitReactVaporContainsSyncClient() {
+        let cell = Cell(id: "count", ty: .int, initial: .int(0))
+        let btn = ChildEntry(id: "inc", pos: "0", k: .button(label: "+1", act: .incr(cell: "count")))
+        let root = Node(id: "root", k: .stack(dir: .v, gap: .withinGroup, kids: [btn]))
+        let app = IrApp(v: 1, cells: [cell], edges: [], root: root)
+        let code = emitReactVapor(app, config: .default)
+        XCTAssertTrue(code.contains("const API = 'http://127.0.0.1:4640'"))
+        XCTAssertTrue(code.contains("async function pull"))
+        XCTAssertTrue(code.contains("async function push"))
+        XCTAssertTrue(code.contains("async function checkout"))
+        XCTAssertTrue(code.contains("const [count, setCount] = useState(0)"))
+    }
+
+    func testEmitReactVaporEmptyCells() {
+        let root = Node(id: "root", k: .stack(dir: .v, gap: .page, kids: []))
+        let app = IrApp(v: 1, cells: [], edges: [], root: root)
+        let code = emitReactVapor(app, config: .default)
+        XCTAssertTrue(code.contains("const API = 'http://127.0.0.1:4640'"))
+        XCTAssertFalse(code.contains("useState"))
+    }
 }

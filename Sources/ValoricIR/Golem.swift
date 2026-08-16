@@ -71,6 +71,12 @@ public struct Golem: Sendable {
         if lower.contains("list") || lower.contains("feed") {
             additions.append(stackComponent(direction: .v))
         }
+        if lower.contains("shader") || lower.contains("metal") {
+            additions.append(shaderComponent(pipeline: extractLabel(from: brief, default: "default")))
+        }
+        if lower.contains("shortcuts") || lower.contains("siri") {
+            additions.append(contentsOf: shortcutsComponent())
+        }
 
         // If no specific components detected, generate a reasonable default
         if additions.isEmpty {
@@ -212,6 +218,17 @@ func imageComponent(src: String) -> Node {
 
 func stackComponent(direction: Dir) -> Node {
     Node(id: "stk", k: .stack(dir: direction, gap: .groupPad, kids: []))
+}
+
+func shaderComponent(pipeline: String) -> Node {
+    Node(id: "shd", k: .shader(pipeline: pipeline.isEmpty ? "default" : pipeline, threads: "16"))
+}
+
+func shortcutsComponent() -> [Node] {
+    [
+        Node(id: "inc", k: .button(label: "Increment", act: .incr(cell: "count"))),
+        Node(id: "reset", k: .button(label: "Reset", act: .set(cell: "count", to: .int(0))))
+    ]
 }
 
 func defaultComponentStack() -> [Node] {

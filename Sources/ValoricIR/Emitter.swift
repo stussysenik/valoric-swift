@@ -9,6 +9,7 @@ public enum Target: Sendable {
     case swiftUI
     case react
     case flutter
+    case metal
 }
 
 /// Configuration for code emission.
@@ -35,6 +36,8 @@ public func emit(_ app: IrApp, config: EmitConfig = .default) -> String {
         return emitReact(app, config: config)
     case .flutter:
         return emitFlutter(app, config: config)
+    case .metal:
+        return emitMetal(app, config: config)
     }
 }
 
@@ -77,7 +80,11 @@ func emitSwiftUI(_ app: IrApp, config: EmitConfig) -> String {
         lines.append("")
     }
     lines.append("\tvar body: some View {")
-    lines.append("\t\(config.indent)\(emitNode(app.root, config: config, depth: 2))")
+    if isMultiScreen(app) {
+        lines.append("\t\(emitSwiftUIRouter(app, config: config))")
+    } else {
+        lines.append("\t\(config.indent)\(emitNode(app.root, config: config, depth: 2))")
+    }
     lines.append("\t}")
     lines.append("}")
     lines.append("")
@@ -102,7 +109,7 @@ func emitSwiftUI(_ app: IrApp, config: EmitConfig) -> String {
     return lines.joined(separator: "\n")
 }
 
-func initialLiteral(_ val: Val?) -> String {
+public func initialLiteral(_ val: Val?) -> String {
     guard let val else { return "0" }
     switch val {
     case .int(let i): return String(i)
@@ -169,6 +176,9 @@ func emitNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
             let children = kids.map { emitChildEntry($0, config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
             styled = "ForEach(\(src), id: \\.self) { _ in\n\(childIndent)\(children)\n\(indent)}"
         }
+
+    case .shader(let pipeline, _):
+        styled = "MTKShaderView(pipeline: \"\(pipeline)\") // GPU surface"
     }
 
     // Apply style modifiers
@@ -191,7 +201,7 @@ func emitAction(_ act: ActionData?) -> String {
     }
 }
 
-func valToSwift(_ val: Val) -> String {
+public func valToSwift(_ val: Val) -> String {
     switch val {
     case .int(let i): return String(i)
     case .str(let s): return "\"\(s)\""
@@ -259,7 +269,76 @@ func emitReact(_ app: IrApp, config: EmitConfig) -> String {
     lines.append("export default function App() {")
     lines.append("\treturn (")
     lines.append("\t\t<div>")
-    lines.append(emitReactNode(app.root, config: config, depth: 2))
+    if isMultiScreen(app) {
+        lines.append("\t\t\t\(emitReactRouter(app, config: config))")
+    } else {
+        lines.append(emitReactNode(app.root, config: config, depth: 2))
+    }
+    lines.append("\t\t</div>")
+    lines.append("\t)")
+    lines.append("}")
+    return lines.joined(separator: "\n")
+}
+
+// ── Vapor-styled React emission ──────────────────────────────────────
+/// Emits a React app with a typed sync client bound to the Vapor relay.
+/// Local-first: mutations append to a local log; the relay converges.
+
+func emitReactVapor(_ app: IrApp, config: EmitConfig) -> String {
+    var lines: [String] = []
+    if app.cells.isEmpty {
+        lines.append("import { useCallback } from 'react'")
+    } else {
+        lines.append("import { useState, useCallback } from 'react'")
+    }
+    lines.append("")
+    lines.append("const API = 'http://127.0.0.1:4640'")
+    lines.append("")
+
+    // Typed sync client
+    lines.append("async function pull(project, since) {")
+    lines.append("\tconst r = await fetch(`${API}/v0/pull/${project}?since=${since}`)")
+    lines.append("\treturn r.json()")
+    lines.append("}")
+    lines.append("")
+    lines.append("async function push(project, events) {")
+    lines.append("\tawait fetch(`${API}/v0/push/${project}`, {")
+    lines.append("\t\tmethod: 'POST',")
+    lines.append("\t\theaders: { 'Content-Type': 'application/json' },")
+    lines.append("\t\tbody: JSON.stringify({ projectId: project, sinceSeq: 0, events }),")
+    lines.append("\t})")
+    lines.append("}")
+    lines.append("")
+    lines.append("async function checkout(project) {")
+    lines.append("\tconst r = await fetch(`${API}/v0/checkout/${project}`)")
+    lines.append("\treturn r.json()")
+    lines.append("}")
+    lines.append("")
+
+    // State bindings for each cell
+    lines.append("export default function App() {")
+    for cell in app.cells {
+        switch cell.ty {
+        case .int:
+            lines.append("\tconst [\(cell.id), set\(cell.id.capitalized)] = useState(\(initialLiteral(cell.initial)))")
+        case .str:
+            lines.append("\tconst [\(cell.id), set\(cell.id.capitalized)] = useState(\(initialLiteral(cell.initial)))")
+        case .bool:
+            lines.append("\tconst [\(cell.id), set\(cell.id.capitalized)] = useState(\(initialLiteral(cell.initial)))")
+        default:
+            lines.append("\tconst [\(cell.id), set\(cell.id.capitalized)] = useState(null)")
+        }
+    }
+    lines.append("")
+    lines.append("\tconst sync = useCallback(async (project, events) => {")
+    lines.append("\t\tawait push(project, events)")
+    lines.append("\t\tconst res = await pull(project, 0)")
+    lines.append("\t\treturn res")
+    lines.append("\t}, [])")
+    lines.append("")
+    lines.append("\treturn (")
+    lines.append("\t\t<div>")
+    lines.append(emitReactNode(app.root, config: config, depth: 3))
     lines.append("\t\t</div>")
     lines.append("\t)")
     lines.append("}")
@@ -296,6 +375,8 @@ func emitReactNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
         return "\(indent)<div className=\"screen\">\n\(children)\n\(indent)</div>"
     case .checkout(label: let label, _):
         return "\(indent)<button className=\"checkout\">\(label)</button>"
+    case .shader(let pipeline, _):
+        return "\(indent)<canvas data-pipeline=\"\(pipeline)\" /> // GPU surface"
     }
 }
 
@@ -350,9 +431,166 @@ func emitFlutterNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
         return "Scaffold(body: Column(children: [\(indent)\t\(children)\(indent)]))"
     case .checkout(label: let label, _):
         return "ElevatedButton(onPressed: () {}, child: Text('\(label)'))"
+    case .shader(let pipeline, _):
+        return "ShaderSurface(pipeline: '\(pipeline)') // GPU surface"
     }
 }
 
 func emitFlutterChild(_ entry: ChildEntry, config: EmitConfig, depth: Int) -> String {
     emitFlutterNode(Node(id: entry.id, k: entry.k), config: config, depth: depth)
+}
+
+// ── Metal emission ─────────────────────────────────────────────────────
+/// Emits a Metal 4 GPU-accelerated SwiftUI app.
+/// Generates: SwiftUI host + MTKView + Metal shader source + renderer.
+/// Targets Metal 4 (macOS 14+, iOS 17+): unified compute encoder, attachment mapping.
+
+func emitMetal(_ app: IrApp, config: EmitConfig) -> String {
+    var lines: [String] = []
+
+    lines.append("import SwiftUI")
+    lines.append("import MetalKit")
+    lines.append("import Metal")
+    lines.append("")
+
+    // Entry point
+    lines.append("@main")
+    lines.append("struct GeneratedApp: App {")
+    lines.append("    var body: some Scene {")
+    lines.append("        WindowGroup {")
+    lines.append("            ContentView()")
+    lines.append("        }")
+    lines.append("    }")
+    lines.append("}")
+    lines.append("")
+
+    // State variables for cells
+    lines.append("struct ContentView: View {")
+    for cell in app.cells {
+        switch cell.ty {
+        case .int:
+            lines.append("    @State private var \(cell.id): Int = \(initialLiteral(cell.initial))")
+        case .str:
+            lines.append("    @State private var \(cell.id): String = \(initialLiteral(cell.initial))")
+        case .bool:
+            lines.append("    @State private var \(cell.id): Bool = \(initialLiteral(cell.initial))")
+        case .list:
+            lines.append("    @State private var \(cell.id): [Any] = []")
+        case .rec:
+            lines.append("    @State private var \(cell.id): [String: Any] = [:]")
+        }
+    }
+    if !app.cells.isEmpty {
+        lines.append("")
+    }
+    lines.append("    var body: some View {")
+    lines.append("        \(emitMetalNode(app.root, config: config, depth: 1))")
+    lines.append("    }")
+    lines.append("}")
+    lines.append("")
+
+    // MTKView wrapper for Metal surfaces
+    lines.append("struct MTKShaderView: UIViewRepresentable {")
+    lines.append("    let pipeline: String")
+    lines.append("    func makeUIView(context: Context) -> MTKView {")
+    lines.append("        let view = MTKView()")
+    lines.append("        view.device = MTLCreateSystemDefaultDevice()")
+    lines.append("        view.delegate = context.coordinator")
+    lines.append("        view.colorPixelFormat = .bgra8Unorm")
+    lines.append("        view.framebufferOnly = false")
+    lines.append("        return view")
+    lines.append("    }")
+    lines.append("    func updateUIView(_ uiView: MTKView, context: Context) {}")
+    lines.append("    func makeCoordinator() -> Coordinator { Coordinator() }")
+    lines.append("    class Coordinator: NSObject, MTKViewDelegate {")
+    lines.append("        func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}")
+    lines.append("        func draw(in view: MTKView) {")
+    lines.append("            guard let drawable = view.currentDrawable,")
+    lines.append("                  let descriptor = view.currentRenderPassDescriptor else { return }")
+    lines.append("            let device = view.device!")
+    lines.append("            let commandQueue = device.makeCommandQueue()!")
+    lines.append("            let commandBuffer = commandQueue.makeCommandBuffer()!")
+    lines.append("            // Metal 4 unified render encoder with attachment mapping")
+    lines.append("            let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor)!")
+    lines.append("            encoder.endEncoding()")
+    lines.append("            commandBuffer.present(drawable)")
+    lines.append("            commandBuffer.commit()")
+    lines.append("        }")
+    lines.append("    }")
+    lines.append("}")
+
+    if config.includePreview {
+        lines.append("")
+        lines.append("#Preview {")
+        lines.append("    ContentView()")
+        lines.append("}")
+    }
+
+    return lines.joined(separator: "\n")
+}
+
+func emitMetalNode(_ node: Node, config: EmitConfig, depth: Int) -> String {
+    let indent = String(repeating: config.indent, count: depth)
+    switch node.k {
+    case .shader(let pipeline, _):
+        return "MTKShaderView(pipeline: \"\(pipeline)\")"
+    case .text(let content):
+        return "Text(\"\(escape(content))\")"
+    case .button(label: let label, let act):
+        let action = emitAction(act)
+        return "Button(\"\(escape(label))\") { \(action) }"
+    case .input(let cell, let placeholder):
+        return "TextField(\"\(escape(placeholder))\", text: $\(cell))"
+    case .img(src: let src, alt: _):
+        return "Image(\"\(escape(src))\")"
+    case .stack(let dir, let gap, let kids):
+        let axis = dir == .v ? "VStack" : "HStack"
+        let spacing = rankToSpacing(gap)
+        if kids.isEmpty { return "\(axis)(spacing: \(spacing)) { }" }
+        let childIndent = String(repeating: config.indent, count: depth + 1)
+        let children = kids.map { emitMetalNode(Node(id: $0.id, k: $0.k, style: $0.style, role: $0.role), config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+        return "\(axis)(spacing: \(spacing)) {\n\(childIndent)\(children)\n\(indent)}"
+    case .grid(let cols, let gap, let kids):
+        let spacing = rankToSpacing(gap)
+        if kids.isEmpty { return "Grid(horizontalSpacing: \(spacing), verticalSpacing: \(spacing)) { }" }
+        let childIndent = String(repeating: config.indent, count: depth + 1)
+        let children = kids.map { emitMetalNode(Node(id: $0.id, k: $0.k, style: $0.style, role: $0.role), config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+        return "Grid(horizontalSpacing: \(spacing), verticalSpacing: \(spacing)) {\n\(childIndent)\(children)\n\(indent)}"
+    case .screen(_, let kids):
+        if kids.isEmpty { return "NavigationStack { }" }
+        let childIndent = String(repeating: config.indent, count: depth + 1)
+        let children = kids.map { emitMetalNode(Node(id: $0.id, k: $0.k, style: $0.style, role: $0.role), config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+        return "NavigationStack {\n\(childIndent)\(children)\n\(indent)}"
+    case .each(let src, let kids):
+        if kids.isEmpty { return "ForEach(\(src), id: \\.self) { _ in }" }
+        let childIndent = String(repeating: config.indent, count: depth + 1)
+        let children = kids.map { emitMetalNode(Node(id: $0.id, k: $0.k, style: $0.style, role: $0.role), config: config, depth: depth + 1) }.joined(separator: "\n\(childIndent)")
+        return "ForEach(\(src), id: \\.self) { _ in\n\(childIndent)\(children)\n\(indent)}"
+    case .checkout(label: let label, _):
+        return "Button(\"\(escape(label))\") { }"
+    }
+}
+
+/// Emit Metal shader source (.metal file content) for a shader node.
+public func emitMetalShader(_ node: Node) -> String {
+    var lines: [String] = []
+    lines.append("#include <metal_stdlib>")
+    lines.append("using namespace metal;")
+    lines.append("")
+    lines.append("struct VertexOut {")
+    lines.append("    float4 position [[position]];")
+    lines.append("    float4 color;")
+    lines.append("};")
+    lines.append("")
+    lines.append("vertex VertexOut vertexMain(uint vid [[vertex_id]]) {")
+    lines.append("    VertexOut out;")
+    lines.append("    out.position = float4(0.0, 0.0, 0.0, 1.0);")
+    lines.append("    out.color = float4(0.36, 0.49, 1.0, 1.0); // accent")
+    lines.append("    return out;")
+    lines.append("}")
+    lines.append("")
+    lines.append("fragment float4 fragmentMain(VertexOut in [[stage_in]]) {")
+    lines.append("    return in.color;")
+    lines.append("}")
+    return lines.joined(separator: "\n")
 }

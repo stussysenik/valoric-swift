@@ -184,6 +184,8 @@ func parseItemKind(_ item: SpecItem) throws -> NodeKind {
         return .screen(at: "route", kids: [])
     case "checkout":
         return .checkout(label: item.label, list: "cart")
+    case "shader":
+        return .shader(pipeline: item.label.isEmpty ? "default" : item.label, threads: "16")
     default:
         return .text(content: item.label)
     }

@@ -126,6 +126,41 @@ final class FactoryTests: XCTestCase {
         XCTAssertFalse(proposal.additions.isEmpty)
     }
 
+    // ── Golem shader + shortcuts recognition ─────────────────────────
+
+    func testGolemRecognizesShaderKeyword() {
+        let golem = Golem()
+        let empty = IrApp(v: 1, cells: [], edges: [], root: Node(id: "r", k: .stack(dir: .v, gap: .page, kids: [])))
+        let p = golem.propose(brief: "a particle shader", current: empty)
+        let hasShader = p.additions.contains { node in
+            if case .shader = node.k { return true }
+            return false
+        }
+        XCTAssertTrue(hasShader, "Golem should recognize 'shader' keyword")
+    }
+
+    func testGolemRecognizesMetalKeyword() {
+        let golem = Golem()
+        let empty = IrApp(v: 1, cells: [], edges: [], root: Node(id: "r", k: .stack(dir: .v, gap: .page, kids: [])))
+        let p = golem.propose(brief: "metal effect", current: empty)
+        let hasShader = p.additions.contains { node in
+            if case .shader = node.k { return true }
+            return false
+        }
+        XCTAssertTrue(hasShader, "Golem should recognize 'metal' keyword")
+    }
+
+    func testGolemRecognizesShortcutsKeyword() {
+        let golem = Golem()
+        let empty = IrApp(v: 1, cells: [], edges: [], root: Node(id: "r", k: .stack(dir: .v, gap: .page, kids: [])))
+        let p = golem.propose(brief: "app with shortcuts", current: empty)
+        let hasButton = p.additions.contains { node in
+            if case .button = node.k { return true }
+            return false
+        }
+        XCTAssertTrue(hasButton, "Golem should generate buttons for 'shortcuts' keyword")
+    }
+
     // ── Emitter ───────────────────────────────────────────────────────
 
     func testEmitSwiftUI() {

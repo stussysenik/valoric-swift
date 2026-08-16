@@ -20,7 +20,10 @@ This tree replaces the prior Haxe/Rust/TypeScript stack with a single language. 
 | `ValoricIR` | Document IR: nodes, cells, edges, actions, expressions, wire format | All |
 | `ValoricGUI` | SwiftUI surface: Media Factory, Checkpoint, Workspace, Inspector, Command Palette | Apple (macOS, iOS) |
 | `ValoricServer` | Vapor relay: sync, serve, AI proxy | Linux, macOS |
-| `ValoricCLI` | `valoric` command: run, verify, serve, status | All |
+| `ValoricIntents` | App Intents generation from IR actions | Apple (macOS, iOS) |
+| `ValoricStore` | StoreKit 2 B2B config from IR checkout nodes | Apple (macOS, iOS) |
+| `ValoricTemplates` | App starters — store, portfolio, restaurant, SaaS, blog | All |
+| `ValoricCLI` | `valoric` command: run, verify, serve, status, intents, store, templates, new | All |
 
 ## The substrate is the product
 

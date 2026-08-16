@@ -72,6 +72,11 @@ public struct IrView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(kids, id: \.id) { kid in renderChild(kid) }
                     }
+                case .shader:
+                    RoundedRectangle(cornerRadius: t.radius("card"))
+                        .fill(LinearGradient(colors: [t.accent, t.surface2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(height: 160)
+                        .overlay(Text("Shader Surface").font(.system(size: t.caption)).foregroundColor(.white))
                 }
             }
         )

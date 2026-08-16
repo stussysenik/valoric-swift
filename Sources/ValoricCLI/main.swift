@@ -3,7 +3,11 @@
 
 import Foundation
 import ValoricKernel
+import ValoricIR
 import ValoricServer
+import ValoricIntents
+import ValoricStore
+import ValoricTemplates
 
 @main
 struct ValoricCLI {
@@ -24,6 +28,16 @@ struct ValoricCLI {
             try await serveCommand(Array(args.dropFirst()))
         case "status":
             try statusCommand()
+        case "intents":
+            try intentsCommand(Array(args.dropFirst()))
+        case "store":
+            try storeCommand(Array(args.dropFirst()))
+        case "metal":
+            try metalCommand(Array(args.dropFirst()))
+        case "templates":
+            templatesCommand()
+        case "new":
+            try newCommand(Array(args.dropFirst()))
         case "help", "--help", "-h":
             printUsage()
         default:
@@ -41,6 +55,11 @@ struct ValoricCLI {
           valoric verify           Run the gate suite
           valoric serve [port]     Start the relay (default 4640)
           valoric status           Print ledger status
+          valoric intents          Emit App Intents from a demo IR
+          valoric store            Emit StoreKit B2B config from a demo IR
+          valoric metal            Emit a Metal GPU app from a demo IR
+          valoric templates        List available app templates
+          valoric new <id>         Generate SwiftUI from a template
           valoric help             Show this help
         """)
     }
@@ -94,6 +113,97 @@ struct ValoricCLI {
     static func statusCommand() throws {
         let store = Store(root: "./store")
         print("Projects: \(store.projectIds.count)")
+    }
+
+    static func intentsCommand(_ args: [String]) throws {
+        let ir = demoIrApp()
+        let code = emitIntents(ir)
+        if code.isEmpty {
+            print("No actionable nodes found — add buttons to generate intents.")
+        } else {
+            print(code)
+        }
+    }
+
+    static func storeCommand(_ args: [String]) throws {
+        let ir = demoIrApp()
+        let code = emitStore(ir)
+        if code.isEmpty {
+            print("No checkout nodes found — add a checkout to generate store config.")
+        } else {
+            print(code)
+        }
+    }
+
+    static func metalCommand(_ args: [String]) throws {
+        let ir = metalIrApp()
+        let config = EmitConfig(target: .metal, includePreview: true)
+        let code = emit(ir, config: config)
+        print(code)
+        print("\n// Metal shader source:")
+        if let shaderNode = findShaderNode(ir.root) {
+            print(emitMetalShader(shaderNode))
+        }
+    }
+
+    /// Find the first shader node in the IR tree.
+    static func findShaderNode(_ node: Node) -> Node? {
+        if case .shader = node.k { return node }
+        switch node.k {
+        case .stack(_, _, let kids), .grid(_, _, let kids), .screen(_, let kids), .each(_, let kids):
+            for kid in kids {
+                if let found = findShaderNode(Node(id: kid.id, k: kid.k, style: kid.style, role: kid.role)) {
+                    return found
+                }
+            }
+        default:
+            break
+        }
+        return nil
+    }
+
+    /// Demo IR: a Metal GPU app with shader + interactive controls.
+    static func metalIrApp() -> IrApp {
+        let shader = ChildEntry(id: "shd", pos: "0", k: .shader(pipeline: "particle", threads: "16"))
+        let inc = ChildEntry(id: "inc", pos: "1", k: .button(label: "+", act: .incr(cell: "count")))
+        let root = Node(id: "root", k: .stack(dir: .v, gap: .withinGroup, kids: [shader, inc]))
+        return IrApp(
+            v: 1,
+            cells: [Cell(id: "count", ty: .int, initial: .int(0))],
+            edges: [],
+            root: root
+        )
+    }
+
+    static func templatesCommand() {
+        print("Available templates:")
+        for t in templates {
+            print("  \(t.id)\t\(t.name)\t\(t.description)")
+        }
+    }
+
+    static func newCommand(_ args: [String]) throws {
+        guard let id = args.first else {
+            print("Usage: valoric new <template-id>")
+            templatesCommand()
+            return
+        }
+        guard let t = template(id: id) else {
+            print("Unknown template: \(id)")
+            templatesCommand()
+            return
+        }
+        let ir = t.build()
+        let config = EmitConfig(target: .swiftUI, includePreview: true)
+        print(emit(ir, config: config))
+    }
+
+    /// Demo IR: a counter with increment + checkout (proves the pipeline).
+    static func demoIrApp() -> IrApp {
+        let inc = ChildEntry(id: "inc", pos: "0", k: .button(label: "+1", act: .incr(cell: "count")))
+        let buy = ChildEntry(id: "buy", pos: "1", k: .checkout(label: "Buy Pro", list: "cart"))
+        let root = Node(id: "root", k: .stack(dir: .v, gap: .withinGroup, kids: [inc, buy]))
+        return IrApp(v: 1, cells: [Cell(id: "count", ty: .int, initial: .int(0))], edges: [], root: root)
     }
 }
 

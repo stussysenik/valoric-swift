@@ -141,6 +141,7 @@ extension Target {
         case .swiftUI: return "SwiftUI"
         case .react: return "React"
         case .flutter: return "Flutter"
+        case .metal: return "Metal"
         }
     }
 }

@@ -33,7 +33,7 @@ public struct Field: Codable, Sendable, Equatable {
 }
 
 public enum Kind: String, Codable, Sendable {
-    case stack, text, button, input, each, img, grid, screen, checkout
+    case stack, text, button, input, each, img, grid, screen, checkout, shader
 }
 
 public enum Role: String, Codable, Sendable {
@@ -185,6 +185,7 @@ public indirect enum NodeKind: Codable, Sendable, Equatable {
     case grid(cols: Cols, gap: SpaceRank, kids: [ChildEntry])
     case screen(at: CellId, kids: [ChildEntry])
     case checkout(label: String, list: CellId)
+    case shader(pipeline: String, threads: String)
 }
 
 public struct Node: Codable, Sendable, Equatable {

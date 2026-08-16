@@ -12,6 +12,9 @@ let package = Package(
         .library(name: "ValoricIR", targets: ["ValoricIR"]),
         .library(name: "ValoricGUI", targets: ["ValoricGUI"]),
         .library(name: "ValoricServer", targets: ["ValoricServer"]),
+        .library(name: "ValoricIntents", targets: ["ValoricIntents"]),
+        .library(name: "ValoricStore", targets: ["ValoricStore"]),
+        .library(name: "ValoricTemplates", targets: ["ValoricTemplates"]),
         .executable(name: "valoric", targets: ["ValoricCLI"]),
     ],
     dependencies: [
@@ -65,10 +68,46 @@ let package = Package(
             path: "Sources/ValoricServer"
         ),
 
+        // ── Intents: App Intents generation ────────────────────────────────
+        .target(
+            name: "ValoricIntents",
+            dependencies: ["ValoricIR"],
+            path: "Sources/ValoricIntents"
+        ),
+        .testTarget(
+            name: "ValoricIntentsTests",
+            dependencies: ["ValoricIR", "ValoricIntents"],
+            path: "Tests/ValoricIntentsTests"
+        ),
+
+        // ── Store: StoreKit 2 B2B generation ───────────────────────────────
+        .target(
+            name: "ValoricStore",
+            dependencies: ["ValoricIR"],
+            path: "Sources/ValoricStore"
+        ),
+        .testTarget(
+            name: "ValoricStoreTests",
+            dependencies: ["ValoricIR", "ValoricStore"],
+            path: "Tests/ValoricStoreTests"
+        ),
+
+        // ── Templates: app starters ───────────────────────────────────────
+        .target(
+            name: "ValoricTemplates",
+            dependencies: ["ValoricIR"],
+            path: "Sources/ValoricTemplates"
+        ),
+        .testTarget(
+            name: "ValoricTemplatesTests",
+            dependencies: ["ValoricIR", "ValoricTemplates"],
+            path: "Tests/ValoricTemplatesTests"
+        ),
+
         // ── CLI: entry point ───────────────────────────────────────────────
         .executableTarget(
             name: "ValoricCLI",
-            dependencies: ["ValoricKernel", "ValoricIR", "ValoricServer"],
+            dependencies: ["ValoricKernel", "ValoricIR", "ValoricServer", "ValoricIntents", "ValoricStore", "ValoricTemplates"],
             path: "Sources/ValoricCLI"
         ),
     ]
