@@ -1,0 +1,10 @@
+{
+  "name": "valoric",
+  "version": "0.1.0",
+  "private": true,
+  "plugins": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/release-notes-generator",
+    "@semantic-release/github"
+  ]
+}

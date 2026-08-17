@@ -6,3 +6,8 @@
 *.swp
 *~
 bin/
+node_modules/
+package-lock.json
+.env.local
+.env
+*.log
