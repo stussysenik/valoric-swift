@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "ValoricIntents", targets: ["ValoricIntents"]),
         .library(name: "ValoricStore", targets: ["ValoricStore"]),
         .library(name: "ValoricTemplates", targets: ["ValoricTemplates"]),
+        .library(name: "ValoricMCP", targets: ["ValoricMCP"]),
         .executable(name: "valoric", targets: ["ValoricCLI"]),
     ],
     dependencies: [
@@ -104,10 +105,26 @@ let package = Package(
             path: "Tests/ValoricTemplatesTests"
         ),
 
+        // ── MCP: Model Context Protocol server ────────────────────────────
+        .target(
+            name: "ValoricMCP",
+            dependencies: ["ValoricKernel", "ValoricIR", "ValoricIntents", "ValoricStore", "ValoricTemplates"],
+            path: "Sources/ValoricMCP"
+        ),
+        .testTarget(
+            name: "ValoricMCPTests",
+            dependencies: ["ValoricMCP"],
+            path: "Tests/ValoricMCPTests"
+        ),
+
         // ── CLI: entry point ───────────────────────────────────────────────
         .executableTarget(
             name: "ValoricCLI",
-            dependencies: ["ValoricKernel", "ValoricIR", "ValoricServer", "ValoricIntents", "ValoricStore", "ValoricTemplates"],
+            dependencies: [
+                "ValoricKernel", "ValoricIR", "ValoricServer", "ValoricIntents",
+                "ValoricStore", "ValoricTemplates", "ValoricMCP",
+                .target(name: "ValoricGUI", condition: .when(platforms: [.macOS])),
+            ],
             path: "Sources/ValoricCLI"
         ),
     ]

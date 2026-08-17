@@ -8,6 +8,11 @@ import ValoricServer
 import ValoricIntents
 import ValoricStore
 import ValoricTemplates
+import ValoricMCP
+
+#if canImport(AppKit) && canImport(SwiftUI)
+import ValoricGUI
+#endif
 
 @main
 struct ValoricCLI {
@@ -38,6 +43,8 @@ struct ValoricCLI {
             templatesCommand()
         case "new":
             try newCommand(Array(args.dropFirst()))
+        case "mcp":
+            runMCPServer()
         case "help", "--help", "-h":
             printUsage()
         default:
@@ -51,31 +58,70 @@ struct ValoricCLI {
         valoric — the generative application workbench
 
         Usage:
-          valoric run <file>       Run a creation
-          valoric verify           Run the gate suite
-          valoric serve [port]     Start the relay (default 4640)
-          valoric status           Print ledger status
-          valoric intents          Emit App Intents from a demo IR
-          valoric store            Emit StoreKit B2B config from a demo IR
-          valoric metal            Emit a Metal GPU app from a demo IR
-          valoric templates        List available app templates
-          valoric new <id>         Generate SwiftUI from a template
-          valoric help             Show this help
+          valoric run <file.json>       Live preview an IR document
+          valoric run <f> --xcode       Emit + open Xcode project
+          valoric run <f> --json        Dump cell state (headless)
+          valoric verify                Run the gate suite
+          valoric serve [port]          Start the relay (default 4640)
+          valoric status                Print ledger status
+          valoric intents               Emit App Intents from a demo IR
+          valoric store                 Emit StoreKit B2B config from a demo IR
+          valoric metal                 Emit a Metal GPU app from a demo IR
+          valoric templates             List available app starters
+          valoric new <id>              Generate SwiftUI from a template
+          valoric mcp                   Start the MCP server (stdio JSON-RPC)
+          valoric help                  Show this help
         """)
     }
 
     static func runCommand(_ args: [String]) throws {
-        guard let file = args.first else {
-            print("Usage: valoric run <file>")
+        guard let first = args.first else {
+            print("Usage: valoric run <file.json> [--x | --json]")
             return
         }
-        let store = DirStore(path: "./store")
-        if let log = store.loadLog(file) {
-            let state = log.state
-            print("State: \(serialize(stateToJson(state)))")
-        } else {
-            print("Project '\(file)' not found")
+
+        // ── Flags ─────────────────────────────────────────────────────
+        let emitXcode = args.contains("--x") || args.contains("--xcode")
+        let dumpJson = args.contains("--json")
+        let file = first
+
+        // ── Load IR from JSON ──────────────────────────────────────────
+        guard let ir = loadIrApp(file) else {
+            print("Error: cannot read '\(file)'")
+            return
         }
+
+        if dumpJson {
+            let store = RuntimeStore(app: ir)
+            print("Cells: \(store.cells)")
+            return
+        }
+
+        #if canImport(AppKit)
+        if emitXcode {
+            let project = emitXcodeProject(ir, name: "ValoricPreview")
+            let tmp = NSTemporaryDirectory() + "valoric-preview"
+            try? FileManager.default.removeItem(atPath: tmp)
+            try writeXcodeProject(project, to: tmp)
+            print("Xcode project: \(tmp)/\(project.name).xcodeproj")
+            let task = Process()
+            task.launchPath = "/usr/bin/open"
+            task.arguments = ["\(tmp)/\(project.name).xcodeproj"]
+            try? task.run()
+        } else {
+            launchPreview(app: ir, name: file)
+        }
+        #else
+        print("Live preview requires macOS. Use --json for headless state dump.")
+        let store = RuntimeStore(app: ir)
+        print("Cells: \(store.cells)")
+        #endif
+    }
+
+    /// Load an IrApp from a JSON file.
+    static func loadIrApp(_ path: String) -> IrApp? {
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { return nil }
+        return try? JSONDecoder().decode(IrApp.self, from: data)
     }
 
     static func verifyCommand() throws {
@@ -205,9 +251,4 @@ struct ValoricCLI {
         let root = Node(id: "root", k: .stack(dir: .v, gap: .withinGroup, kids: [inc, buy]))
         return IrApp(v: 1, cells: [Cell(id: "count", ty: .int, initial: .int(0))], edges: [], root: root)
     }
-}
-
-// Helper for verify without XCTest
-func XCTAssertNoThrow_FUNCTIONAL() {
-    _ = try? validatePathFormat("wire:a.x->b.y")
 }
