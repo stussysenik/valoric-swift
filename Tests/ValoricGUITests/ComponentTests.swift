@@ -278,4 +278,86 @@ final class IrLogicTests: XCTestCase {
             XCTAssertTrue(code.contains(expected), "Flutter output for \(kind) should contain '\(expected)'")
         }
     }
+
+    // ── Document blocks: all 9 kinds emit valid output per target ──────
+
+    func testEmitDocBlocksSwiftUI() {
+        let kinds: [(NodeKind, String)] = [
+            (.doc(kids: []), "VStack"),
+            (.heading(level: 1, text: "T"), "Text"),
+            (.paragraph(text: "P"), "Text"),
+            (.todo(checked: false, text: "D"), "Image"),
+            (.bullet(text: "B"), "•"),
+            (.toggle(collapsed: false, text: "G", kids: []), "DisclosureGroup"),
+            (.divider, "Divider"),
+            (.callout(icon: "i", text: "C"), "padding"),
+            (.code(language: "s", text: "X"), "monospaced"),
+            (.quote(text: "Q"), "italic"),
+        ]
+        for (kind, expected) in kinds {
+            let app = IrApp(v: 1, cells: [], edges: [], root: Node(id: "r", k: kind))
+            let code = emit(app, config: .default)
+            XCTAssertTrue(code.contains(expected), "SwiftUI doc block \(kind) should contain '\(expected)'")
+        }
+    }
+
+    func testEmitDocBlocksReact() {
+        let kinds: [(NodeKind, String)] = [
+            (.doc(kids: []), "className=\"doc\""),
+            (.heading(level: 1, text: "T"), "<h2>"),
+            (.paragraph(text: "P"), "<p>"),
+            (.todo(checked: false, text: "D"), "checkbox"),
+            (.bullet(text: "B"), "<ul>"),
+            (.toggle(collapsed: false, text: "G", kids: []), "<details>"),
+            (.divider, "<hr"),
+            (.callout(icon: "i", text: "C"), "callout"),
+            (.code(language: "s", text: "X"), "<pre>"),
+            (.quote(text: "Q"), "<blockquote>"),
+        ]
+        for (kind, expected) in kinds {
+            let app = IrApp(v: 1, cells: [], edges: [], root: Node(id: "r", k: kind))
+            let code = emit(app, config: EmitConfig(target: .react))
+            XCTAssertTrue(code.contains(expected), "React doc block \(kind) should contain '\(expected)'")
+        }
+    }
+
+    func testEmitDocBlocksFlutter() {
+        let kinds: [(NodeKind, String)] = [
+            (.doc(kids: []), "Column"),
+            (.heading(level: 1, text: "T"), "headlineSmall"),
+            (.paragraph(text: "P"), "Text"),
+            (.todo(checked: false, text: "D"), "Checkbox"),
+            (.bullet(text: "B"), "•"),
+            (.toggle(collapsed: false, text: "G", kids: []), "ExpansionTile"),
+            (.divider, "Divider"),
+            (.callout(icon: "i", text: "C"), "Container"),
+            (.code(language: "s", text: "X"), "monospace"),
+            (.quote(text: "Q"), "italic"),
+        ]
+        for (kind, expected) in kinds {
+            let app = IrApp(v: 1, cells: [], edges: [], root: Node(id: "r", k: kind))
+            let code = emit(app, config: EmitConfig(target: .flutter))
+            XCTAssertTrue(code.contains(expected), "Flutter doc block \(kind) should contain '\(expected)'")
+        }
+    }
+
+    func testEmitDocBlocksMetal() {
+        let kinds: [(NodeKind, String)] = [
+            (.doc(kids: []), "VStack"),
+            (.heading(level: 1, text: "T"), "title2"),
+            (.paragraph(text: "P"), "Text"),
+            (.todo(checked: false, text: "D"), "Image"),
+            (.bullet(text: "B"), "•"),
+            (.toggle(collapsed: false, text: "G", kids: []), "DisclosureGroup"),
+            (.divider, "Divider"),
+            (.callout(icon: "i", text: "C"), "padding"),
+            (.code(language: "s", text: "X"), "monospaced"),
+            (.quote(text: "Q"), "italic"),
+        ]
+        for (kind, expected) in kinds {
+            let app = IrApp(v: 1, cells: [], edges: [], root: Node(id: "r", k: kind))
+            let code = emit(app, config: EmitConfig(target: .metal))
+            XCTAssertTrue(code.contains(expected), "Metal doc block \(kind) should contain '\(expected)'")
+        }
+    }
 }

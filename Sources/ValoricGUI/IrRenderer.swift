@@ -41,6 +41,10 @@ public struct IrView: View {
                     Text(content)
                         .font(.system(size: t.body))
                         .foregroundColor(t.text)
+                case .textExpr(_):
+                    Text("…")
+                        .font(.system(size: t.body))
+                        .foregroundColor(t.textDim)
                 case .button(let label, _):
                     Text(label)
                         .font(.system(size: t.label, weight: .medium))
@@ -72,6 +76,75 @@ public struct IrView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(kids, id: \.id) { kid in renderChild(kid) }
                     }
+                // ── Document blocks ─────────────────────────────────────
+                case .doc(let kids):
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(kids, id: \.id) { kid in renderChild(kid) }
+                    }
+                case .heading(_, let content):
+                    Text(content)
+                        .font(.system(size: t.heading, weight: .bold))
+                        .foregroundColor(t.text)
+                case .paragraph(let content):
+                    Text(content)
+                        .font(.system(size: t.body))
+                        .foregroundColor(t.text)
+                case .todo(_, let content):
+                    HStack(spacing: 8) {
+                        Image(systemName: "square")
+                            .font(.system(size: t.body))
+                            .foregroundColor(t.textDim)
+                        Text(content)
+                            .font(.system(size: t.body))
+                            .foregroundColor(t.text)
+                    }
+                case .bullet(let content):
+                    HStack(spacing: 8) {
+                        Text("•")
+                            .font(.system(size: t.body))
+                            .foregroundColor(t.textDim)
+                        Text(content)
+                            .font(.system(size: t.body))
+                            .foregroundColor(t.text)
+                    }
+                case .toggle(_, let content, let kids):
+                    DisclosureGroup(content) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(kids, id: \.id) { kid in renderChild(kid) }
+                        }
+                    }
+                    .foregroundColor(t.text)
+                case .divider:
+                    Divider()
+                        .background(t.border)
+                case .callout(_, let content):
+                    HStack(spacing: 8) {
+                        Text("💡")
+                        Text(content)
+                            .font(.system(size: t.body))
+                            .foregroundColor(t.text)
+                    }
+                    .padding(12)
+                    .background(t.surface2)
+                    .clipShape(RoundedRectangle(cornerRadius: t.radius("panel")))
+                case .code(_, let content):
+                    Text(content)
+                        .font(.system(size: t.body, design: .monospaced))
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(t.surface2)
+                        .clipShape(RoundedRectangle(cornerRadius: t.radius("control")))
+                case .quote(let content):
+                    HStack(spacing: 8) {
+                        Rectangle()
+                            .fill(t.border)
+                            .frame(width: 3)
+                        Text(content)
+                            .font(.system(size: t.body))
+                            .foregroundColor(t.textDim)
+                            .italic()
+                    }
+                    .padding(.vertical, 4)
                 case .shader:
                     RoundedRectangle(cornerRadius: t.radius("card"))
                         .fill(LinearGradient(colors: [t.accent, t.surface2], startPoint: .topLeading, endPoint: .bottomTrailing))

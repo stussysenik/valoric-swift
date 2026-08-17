@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valoric — Ship native iOS apps from one document</title>
+<style>
+:root {
+  --bg: #0E0E10;
+  --surface: #17171C;
+  --surface-2: #1F1F26;
+  --border: #2C2C35;
+  --text: #EDEDF0;
+  --text-dim: #9A9AA6;
+  --text-faint: #63636E;
+  --accent: #5C7CFF;
+  --danger: #FF5C5C;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+/* Nav */
+nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24px 0; border-bottom: 1px solid var(--border);
+}
+.logo { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; }
+.logo span { color: var(--accent); }
+.nav-links { display: flex; gap: 24px; align-items: center; }
+.nav-links a { color: var(--text-dim); text-decoration: none; font-size: 14px; transition: color .15s; }
+.nav-links a:hover { color: var(--text); }
+.btn {
+  display: inline-block; padding: 8px 16px; border-radius: 8px;
+  font-size: 14px; font-weight: 500; text-decoration: none;
+  background: var(--accent); color: white; transition: opacity .15s;
+}
+.btn:hover { opacity: 0.9; }
+
+/* Hero */
+.hero { text-align: center; padding: 96px 0 64px; }
+.hero h1 {
+  font-size: 56px; font-weight: 700; line-height: 1.1;
+  letter-spacing: -2px; margin-bottom: 24px;
+}
+.hero h1 span { color: var(--accent); }
+.hero p {
+  font-size: 20px; color: var(--text-dim); max-width: 600px;
+  margin: 0 auto 32px; line-height: 1.5;
+}
+.hero-cta { display: flex; gap: 12px; justify-content: center; }
+.btn-large { padding: 12px 24px; font-size: 16px; }
+.btn-ghost {
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* Features */
+.features { padding: 64px 0; }
+.features h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-faint); margin-bottom: 32px; text-align: center; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px; transition: border-color .15s;
+}
+.card:hover { border-color: var(--accent); }
+.card h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.card p { font-size: 14px; color: var(--text-dim); }
+.card .icon { font-size: 24px; margin-bottom: 12px; display: block; }
+
+/* Code */
+.code-section { padding: 64px 0; }
+pre {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px; overflow-x: auto;
+  font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px;
+  line-height: 1.6; color: var(--text-dim);
+}
+pre .kw { color: var(--accent); }
+pre .str { color: #6FCF7F; }
+
+/* Footer */
+footer { padding: 48px 0; border-top: 1px solid var(--border); text-align: center; color: var(--text-faint); font-size: 13px; }
+.footer-links { display: flex; gap: 24px; justify-content: center; margin-bottom: 16px; }
+.footer-links a { color: var(--text-dim); text-decoration: none; font-size: 13px; transition: color .15s; }
+.footer-links a:hover { color: var(--text); }
+
+/* How it works */
+.code-section h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-faint); margin-bottom: 32px; text-align: center; }
+.code-section .card .icon { font-size: 20px; font-weight: 700; color: var(--accent); margin-bottom: 12px; display: block; }
+
+@media (max-width: 640px) {
+  .hero h1 { font-size: 36px; }
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<nav>
+  <div class="logo">Val<span>oric</span></div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="/v0/projects">API</a>
+    <a href="#" class="btn">Get Started</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>Ship native iOS apps<br>from <span>one document</span></h1>
+  <p>Valoric is a pure-Swift workbench. Write a typed spec. Get a compile-ready SwiftUI app with App Intents, B2B store, and Shortcuts — in one fold.</p>
+  <div class="hero-cta">
+    <a href="#" class="btn btn-large">Start Building</a>
+    <a href="#" class="btn btn-large btn-ghost">View Docs</a>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <h2>What you get</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="icon">⚡</span>
+      <h3>One Document</h3>
+      <p>Your entire app — UI, state, logic — in one typed spec. No storyboards, no config files.</p>
+    </div>
+    <div class="card">
+      <span class="icon">🎯</span>
+      <h3>App Intents</h3>
+      <p>Every action becomes a Siri-callable Shortcut. Your app is usable before it's opened.</p>
+    </div>
+    <div class="card">
+      <span class="icon">🏪</span>
+      <h3>B2B Store</h3>
+      <p>Checkout nodes become StoreKit products. Custom apps for business, ready for App Store.</p>
+    </div>
+    <div class="card">
+      <span class="icon">🔄</span>
+      <h3>Multi-page</h3>
+      <p>Navigation between screens, powered by a router. Local-first, offline by default.</p>
+    </div>
+    <div class="card">
+      <span class="icon">🌐</span>
+      <h3>Full-stack Swift</h3>
+      <p>Kernel, IR, GUI, server, CLI — one language. Vapor relay for sync, AI proxy, and web.</p>
+    </div>
+    <div class="card">
+      <span class="icon">📦</span>
+      <h3>Templates</h3>
+      <p>Store, portfolio, restaurant, SaaS, blog — ship-ready starters. Pick, customize, ship.</p>
+    </div>
+  </div>
+</section>
+
+<section class="code-section">
+<h2>How it works</h2>
+<div class="grid">
+  <div class="card">
+    <span class="icon">1</span>
+    <h3>Write a spec</h3>
+    <p>Describe your app in a typed document. UI, state, logic — all in one place.</p>
+  </div>
+  <div class="card">
+    <span class="icon">2</span>
+    <h3>Compile</h3>
+    <p>Valoric folds your spec into a typed IR, then emits compile-ready SwiftUI.</p>
+  </div>
+  <div class="card">
+    <span class="icon">3</span>
+    <h3>Ship</h3>
+    <p>App Intents, B2B store, Shortcuts — all generated. One tap to App Store.</p>
+  </div>
+</div>
+</section>
+
+<section class="code-section">
+<pre><span class="kw"># App Counter</span>
+<span class="kw">## Display</span>
+- Text: 0
+<span class="kw">## Actions</span>
+- Button: +1</pre>
+</section>
+
+<section class="features">
+<h2>Built for builders</h2>
+<div class="grid">
+  <div class="card">
+    <span class="icon">🧑‍💻</span>
+    <h3>"Shipped my weekend project in hours"</h3>
+    <p>The IR approach means I iterate at the speed of thought, not Xcode build times.</p>
+  </div>
+  <div class="card">
+    <span class="icon">🏪</span>
+    <h3>"B2B store live in one afternoon"</h3>
+    <p>Checkout nodes became StoreKit products. Custom apps for our enterprise clients.</p>
+  </div>
+  <div class="card">
+    <span class="icon">⚡</span>
+    <h3>"Siri shortcuts just work"</h3>
+    <p>Every action became a Shortcut. Our users control the app without opening it.</p>
+  </div>
+</div>
+</section>
+
+<section class="hero">
+<h1>Ready to <span>build</span>?</h1>
+<p>Install Valoric, pick a template, ship your first app today.</p>
+<div class="hero-cta">
+  <a href="#" class="btn btn-large">Install Valoric</a>
+  <a href="/v0/projects" class="btn btn-large btn-ghost">View API</a>
+</div>
+</section>
+
+<footer>
+  <div class="footer-links">
+    <a href="#features">Features</a>
+    <a href="/v0/projects">API</a>
+    <a href="/v0/templates">Templates</a>
+    <a href="/ping">Status</a>
+  </div>
+  <p>Valoric — the generative application workbench. Pure Swift. One fold.</p>
+</footer>
+
+</div>
+</body>
+</html>

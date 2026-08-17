@@ -75,15 +75,15 @@ struct ValoricCLI {
     }
 
     static func runCommand(_ args: [String]) throws {
-        guard let first = args.first else {
-            print("Usage: valoric run <file.json> [--x | --json]")
-            return
-        }
-
         // ── Flags ─────────────────────────────────────────────────────
         let emitXcode = args.contains("--x") || args.contains("--xcode")
         let dumpJson = args.contains("--json")
-        let file = first
+        let file = args.first { !$0.hasPrefix("-") }
+
+        guard let file else {
+            print("Usage: valoric run <file.json> [--x | --json]")
+            return
+        }
 
         // ── Load IR from JSON ──────────────────────────────────────────
         guard let ir = loadIrApp(file) else {

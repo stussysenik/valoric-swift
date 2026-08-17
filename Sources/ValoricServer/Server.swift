@@ -2,16 +2,48 @@
 /// Sync, serve, AI proxy. The server is a cache, never the source of truth.
 
 import Vapor
+import Leaf
 import ValoricKernel
+import ValoricIR
+
+/// In-memory store for generated apps (id → code). Process-local, ephemeral.
+final class GenStore {
+    private var apps: [String: String] = [:]
+    private var counter = 0
+    func save(_ code: String) -> String {
+        counter += 1
+        let id = "g\(counter)"
+        apps[id] = code
+        return id
+    }
+    func get(_ id: String) -> String? { apps[id] }
+}
 
 public func configure(_ app: Application, port: Int = 4640) throws {
     app.http.server.configuration.hostname = "127.0.0.1"
     app.http.server.configuration.port = port
 
+    // Leaf templating
+    app.leaf.cache.isEnabled = app.environment.isRelease
+    app.views.use(.leaf)
+
     // Directory-backed store for persistence
     let store = DirStore(path: "./store")
 
+    // In-memory generator store
+    let genStore = GenStore()
+
     // ── Routes ─────────────────────────────────────────────────────────
+
+    // Landing page
+    app.get { req async throws -> View in
+        try await req.view.render("home")
+    }
+
+    // Generator page
+    app.get("generate") { req async throws -> View in
+        try await req.view.render("generate")
+    }
 
     // Health
     app.get("ping") { req async -> String in "pong" }
@@ -68,6 +100,51 @@ public func configure(_ app: Application, port: Int = 4640) throws {
     // Boundary — current tier
     app.get("v0", "boundary") { req async -> [String: String] in
         ["tier": "local-first", "version": "1"]
+    }
+
+    // ── Generator ───────────────────────────────────────────────────────
+
+    // Generate app from brief
+    app.post("v0", "generate") { req async throws -> Response in
+        struct GenReq: Codable { let brief: String; let target: String }
+        let genReq = try req.content.decode(GenReq.self)
+        let target: Target
+        switch genReq.target.lowercased() {
+        case "swiftui", "swift": target = .swiftUI
+        case "react": target = .react
+        case "flutter": target = .flutter
+        case "metal": target = .metal
+        default:
+            let data = try JSONEncoder().encode(["error": "Unknown target: \(genReq.target)"])
+            return Response(status: .badRequest, body: .init(data: data))
+        }
+
+        let empty = IrApp(v: 1, cells: [], edges: [], root: Node(id: "root", k: .stack(dir: .v, gap: .page, kids: [])))
+        let golem = Golem()
+        let (proposal, result) = golem.generate(brief: genReq.brief, current: empty)
+        guard result.passed else {
+            let data = try JSONEncoder().encode(["error": "Generation refused: \(result.refusals.map { $0.render }.joined(separator: ", "))"])
+            return Response(status: .badRequest, body: .init(data: data))
+        }
+        let ir = golem.apply(proposal, to: empty)
+        let code = emit(ir, config: EmitConfig(target: target))
+        let id = genStore.save(code)
+        let response = ["id": id, "code": code, "target": genReq.target]
+        let data = try JSONEncoder().encode(response)
+        return Response(status: .ok, body: .init(data: data))
+    }
+
+    // Download generated code
+    app.get("v0", "download", ":file") { req async throws -> Response in
+        guard let file = req.parameters.get("file") else {
+            throw Abort(.badRequest)
+        }
+        let id = String(file.split(separator: ".").first ?? "")
+        guard let code = genStore.get(id) else {
+            throw Abort(.notFound)
+        }
+        let data = code.data(using: .utf8) ?? Data()
+        return Response(status: .ok, headers: ["Content-Type": "text/plain"], body: .init(data: data))
     }
 }
 

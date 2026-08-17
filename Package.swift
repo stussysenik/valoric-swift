@@ -51,8 +51,7 @@ let package = Package(
         .target(
             name: "ValoricGUI",
             dependencies: ["ValoricIR"],
-            path: "Sources/ValoricGUI",
-            exclude: ["ValoricApp.swift"]
+            path: "Sources/ValoricGUI"
         ),
         // GUI app: the full Valoric.app entry point
         .executableTarget(

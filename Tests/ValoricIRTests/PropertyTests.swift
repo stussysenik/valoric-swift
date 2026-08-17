@@ -1,6 +1,7 @@
 import XCTest
 @testable import ValoricKernel
 @testable import ValoricIR
+@testable import ValoricTemplates
 
 /// Property tests — proofs over tests where a spec exists.
 /// CLAUDE.md: "Property tests for every convergence and replay claim:
@@ -210,5 +211,54 @@ final class PropertyTests: XCTestCase {
         let code = emitReactVapor(app, config: .default)
         XCTAssertTrue(code.contains("const API = 'http://127.0.0.1:4640'"))
         XCTAssertFalse(code.contains("useState"))
+    }
+
+    // ── Multi-page navigation ─────────────────────────────────────────
+
+    func testIsMultiScreenDetectsScreens() {
+        let ir = ValoricTemplates.storeNavTemplate()
+        XCTAssertTrue(isMultiScreen(ir))
+    }
+
+    func testIsMultiScreenSinglePage() {
+        let ir = ValoricTemplates.storeTemplate()
+        XCTAssertFalse(isMultiScreen(ir))
+    }
+
+    func testNavCellIsNotRouteCell() {
+        let ir = ValoricTemplates.storeNavTemplate()
+        let nav = findNavCell(ir)
+        XCTAssertNotNil(nav)
+        XCTAssertEqual(nav, "view")
+    }
+
+    func testMultiScreenEmitsRouter() {
+        let ir = ValoricTemplates.storeNavTemplate()
+        let code = emit(ir, config: .default)
+        XCTAssertTrue(code.contains("switch view"))
+        XCTAssertTrue(code.contains("case \"home\""))
+        XCTAssertTrue(code.contains("case \"detail\""))
+        XCTAssertTrue(code.contains("case \"cart\""))
+    }
+
+    func testMultiScreenEmitsNavigationButtons() {
+        let ir = ValoricTemplates.storeNavTemplate()
+        let code = emit(ir, config: .default)
+        XCTAssertTrue(code.contains("view = \"detail\""))
+        XCTAssertTrue(code.contains("view = \"cart\""))
+        XCTAssertTrue(code.contains("view = \"home\""))
+    }
+
+    func testSinglePageNoRouter() {
+        let ir = ValoricTemplates.storeTemplate()
+        let code = emit(ir, config: .default)
+        XCTAssertFalse(code.contains("switch view"))
+    }
+
+    func testReactMultiScreenEmitsRouter() {
+        let ir = ValoricTemplates.storeNavTemplate()
+        let code = emit(ir, config: EmitConfig(target: .react))
+        XCTAssertTrue(code.contains("switch (view)"))
+        XCTAssertTrue(code.contains("case \"home\""))
     }
 }

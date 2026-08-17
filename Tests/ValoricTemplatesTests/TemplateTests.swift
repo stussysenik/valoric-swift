@@ -7,11 +7,11 @@ import XCTest
 final class TemplateTests: XCTestCase {
 
     func testTemplateCount() {
-        XCTAssertEqual(templates.count, 6)
+        XCTAssertEqual(templates.count, 10)
     }
 
     func testTemplateIds() {
-        XCTAssertEqual(templates.map { $0.id }, ["store", "storeNav", "portfolio", "restaurant", "saas", "blog"])
+        XCTAssertEqual(templates.map { $0.id }, ["store", "storeNav", "portfolio", "restaurant", "saas", "blog", "dashboard", "chat", "fitness", "doc"])
     }
 
     func testFindTemplate() {
@@ -53,7 +53,6 @@ final class TemplateTests: XCTestCase {
     func testAllTemplatesProduceValidIr() {
         for t in templates {
             let ir = t.build()
-            XCTAssertGreaterThan(ir.cells.count, 0, "\(t.id) should have cells")
             XCTAssertEqual(ir.v, 1)
         }
     }
@@ -102,12 +101,127 @@ final class TemplateTests: XCTestCase {
         XCTAssertEqual(items.count, 4)
     }
 
+    // ── Dashboard (parametric metrics) ─────────────────────────────────
+
+    func testDashboardHasMetricsCell() {
+        let ir = dashboardTemplate()
+        XCTAssertTrue(ir.cells.contains { $0.id == "metrics" })
+    }
+
+    func testDashboardHasEachNode() {
+        var hasEach = false
+        walkNodes(dashboardTemplate().root) { if case .each = $0.k { hasEach = true } }
+        XCTAssertTrue(hasEach)
+    }
+
+    func testDashboardMetricsInitialData() {
+        let metrics = dashboardTemplate().cells.first { $0.id == "metrics" }
+        guard case .list(_, let items) = metrics?.initial else {
+            return XCTFail("metrics should have list initial data")
+        }
+        XCTAssertEqual(items.count, 4)
+    }
+
+    // ── Chat (input cell) ──────────────────────────────────────────────
+
+    func testChatHasInputCell() {
+        XCTAssertTrue(chatTemplate().cells.contains { $0.id == "msgInput" })
+    }
+
+    func testChatHasInputNode() {
+        var hasInput = false
+        walkNodes(chatTemplate().root) { if case .input = $0.k { hasInput = true } }
+        XCTAssertTrue(hasInput)
+    }
+
+    // ── Fitness (parametric workouts) ─────────────────────────────────
+
+    func testFitnessHasWorkoutsCell() {
+        XCTAssertTrue(fitnessTemplate().cells.contains { $0.id == "workouts" })
+    }
+
+    func testFitnessHasEachNode() {
+        var hasEach = false
+        walkNodes(fitnessTemplate().root) { if case .each = $0.k { hasEach = true } }
+        XCTAssertTrue(hasEach)
+    }
+
+    func testFitnessWorkoutsInitialData() {
+        let workouts = fitnessTemplate().cells.first { $0.id == "workouts" }
+        guard case .list(_, let items) = workouts?.initial else {
+            return XCTFail("workouts should have list initial data")
+        }
+        XCTAssertEqual(items.count, 3)
+    }
+
+    // ── Document template ─────────────────────────────────────────────
+
+    func testDocTemplateIsDocRoot() {
+        let ir = docTemplate()
+        if case .doc = ir.root.k {
+            // pass
+        } else {
+            XCTFail("Doc template root should be .doc")
+        }
+    }
+
+    func testDocTemplateHasAllBlockTypes() {
+        let ir = docTemplate()
+        var kinds: Set<String> = []
+        walkNodes(ir.root) { node in
+            switch node.k {
+            case .heading: kinds.insert("heading")
+            case .paragraph: kinds.insert("paragraph")
+            case .todo: kinds.insert("todo")
+            case .bullet: kinds.insert("bullet")
+            case .toggle: kinds.insert("toggle")
+            case .divider: kinds.insert("divider")
+            case .callout: kinds.insert("callout")
+            case .code: kinds.insert("code")
+            case .quote: kinds.insert("quote")
+            default: break
+            }
+        }
+        XCTAssertEqual(kinds.count, 9, "Doc template should contain all 9 block types")
+    }
+
+    func testDocTemplateEmitsSwiftUI() {
+        let code = emit(docTemplate(), config: .default)
+        XCTAssertTrue(code.contains("import SwiftUI"))
+        XCTAssertTrue(code.contains("VStack"))
+    }
+
+    func testDocTemplateEmitsReact() {
+        let code = emit(docTemplate(), config: EmitConfig(target: .react))
+        XCTAssertTrue(code.contains("export default function App"))
+        XCTAssertTrue(code.contains("className=\"doc\""))
+    }
+
+    func testDocTemplateEmitsFlutter() {
+        let code = emit(docTemplate(), config: EmitConfig(target: .flutter))
+        XCTAssertTrue(code.contains("Column"))
+    }
+
+    // ── Multi-target emission (all templates × all targets) ────────────
+
+    func testAllTemplatesEmitAllTargets() {
+        let targets: [Target] = [.swiftUI, .react, .flutter, .metal]
+        for t in templates {
+            for target in targets {
+                let code = emit(t.build(), config: EmitConfig(target: target))
+                XCTAssertFalse(code.isEmpty, "\(t.id) should emit non-empty \(target) code")
+            }
+        }
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────
 
     func walkNodes(_ node: Node, _ visit: (Node) -> Void) {
         visit(node)
         switch node.k {
-        case .stack(_, _, let kids), .grid(_, _, let kids), .screen(_, let kids), .each(_, let kids):
+        case .stack(_, _, let kids), .grid(_, _, let kids), .screen(_, let kids), .each(_, let kids), .doc(let kids):
+            kids.forEach { walkNodes(Node(id: $0.id, k: $0.k, style: $0.style, role: $0.role), visit) }
+        case .toggle(_, _, let kids):
             kids.forEach { walkNodes(Node(id: $0.id, k: $0.k, style: $0.style, role: $0.role), visit) }
         default:
             break

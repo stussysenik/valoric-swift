@@ -222,4 +222,107 @@ final class KernelTests: XCTestCase {
         XCTAssertEqual(coalesced[0].payload.fields["x"], 1)
         XCTAssertEqual(coalesced[0].payload.fields["y"], 2)
     }
+
+    // ── Expr ───────────────────────────────────────────────────────────
+
+    func testEvalLit() throws {
+        let v = try eval(.lit(42), state: [:], cells: [:], contextPath: "p")
+        XCTAssertEqual(v, 42)
+    }
+
+    func testEvalField() throws {
+        let state: State = ["p": ["x": 7]]
+        let v = try eval(.field("x"), state: state, cells: [:], contextPath: "p")
+        XCTAssertEqual(v, 7)
+    }
+
+    func testEvalFieldMissing() {
+        XCTAssertThrowsError(try eval(.field("y"), state: [:], cells: [:], contextPath: "p"))
+    }
+
+    func testEvalCell() throws {
+        let v = try eval(.cell("count"), state: [:], cells: ["count": 99], contextPath: "p")
+        XCTAssertEqual(v, 99)
+    }
+
+    func testEvalCellMissing() {
+        XCTAssertThrowsError(try eval(.cell("nope"), state: [:], cells: [:], contextPath: "p"))
+    }
+
+    func testEvalBin() throws {
+        let state: State = ["p": ["a": 10, "b": 3]]
+        XCTAssertEqual(try eval(.bin(.add, .field("a"), .field("b")), state: state, cells: [:], contextPath: "p"), 13)
+        XCTAssertEqual(try eval(.bin(.sub, .field("a"), .field("b")), state: state, cells: [:], contextPath: "p"), 7)
+        XCTAssertEqual(try eval(.bin(.mul, .field("a"), .field("b")), state: state, cells: [:], contextPath: "p"), 30)
+        XCTAssertEqual(try eval(.bin(.div, .field("a"), .field("b")), state: state, cells: [:], contextPath: "p"), 3)
+        XCTAssertEqual(try eval(.bin(.mod, .field("a"), .field("b")), state: state, cells: [:], contextPath: "p"), 1)
+    }
+
+    func testEvalDivByZero() {
+        let state: State = ["p": ["a": 10, "b": 0]]
+        XCTAssertThrowsError(try eval(.bin(.div, .field("a"), .field("b")), state: state, cells: [:], contextPath: "p"))
+    }
+
+    func testEvalNested() throws {
+        let state: State = ["p": ["a": 2, "b": 3]]
+        // (a + b) * a = (2 + 3) * 2 = 10
+        let inner = Expr.bin(.add, .field("a"), .field("b"))
+        let expr = Expr.bin(.mul, inner, .field("a"))
+        XCTAssertEqual(try eval(expr, state: state, cells: [:], contextPath: "p"), 10)
+    }
+
+    // ── Store ──────────────────────────────────────────────────────────
+
+    func testStoreCreate() {
+        var s = Store(root: "/tmp/test")
+        s.create("p1")
+        XCTAssertNotNil(s.log("p1"))
+        XCTAssertEqual(s.projectIds, ["p1"])
+    }
+
+    func testStoreSetLog() {
+        var s = Store(root: "/tmp/test")
+        s.create("p1")
+        let log = Log(events: [
+            Event(seq: 1, t: 1, w: .human, kind: .set, payload: Payload(path: "a", fields: ["x": 1])),
+        ])
+        s.setLog("p1", log)
+        XCTAssertEqual(s.log("p1")?.count, 1)
+    }
+
+    func testStoreHead() {
+        var s = Store(root: "/tmp/test")
+        s.create("p1")
+        s.setHead("p1", "v3")
+        XCTAssertEqual(s.head("p1"), "v3")
+    }
+
+    func testDirStoreRoundTrip() throws {
+        let dir = NSTemporaryDirectory() + "valoric-test-\(UUID().uuidString)"
+        let store = DirStore(path: dir)
+        let log = Log(events: [
+            Event(seq: 1, t: 1, w: .human, kind: .set, payload: Payload(path: "a", fields: ["x": 1])),
+            Event(seq: 2, t: 2, w: .golem, kind: .set, payload: Payload(path: "b", fields: ["y": 2])),
+        ])
+        try store.saveLog("doc1", log)
+        let loaded = store.loadLog("doc1")
+        XCTAssertEqual(loaded?.count, 2)
+        XCTAssertEqual(loaded?.events[0].payload.path, "a")
+        XCTAssertEqual(loaded?.events[1].payload.path, "b")
+    }
+
+    func testDirStoreHead() throws {
+        let dir = NSTemporaryDirectory() + "valoric-test-\(UUID().uuidString)"
+        let store = DirStore(path: dir)
+        try store.saveHead("doc1", "v5")
+        XCTAssertEqual(store.loadHead("doc1"), "v5")
+    }
+
+    func testDirStoreProjectIds() throws {
+        let dir = NSTemporaryDirectory() + "valoric-test-\(UUID().uuidString)"
+        let store = DirStore(path: dir)
+        try store.saveLog("alpha", Log())
+        try store.saveLog("beta", Log())
+        XCTAssertEqual(store.projectIds, ["alpha", "beta"])
+    }
 }

@@ -38,12 +38,11 @@ func routeName(for screen: Node, cells: [Cell]) -> String {
 }
 
 func findNavCell(_ app: IrApp) -> CellId? {
-    for screen in collectScreens(app.root) {
-        if case .screen(let at, _) = screen.k,
-           let cell = app.cells.first(where: { $0.id == at }),
-           cell.ty == .str { return at }
-    }
-    return app.cells.first(where: { $0.ty == .str })?.id
+    let routeCells = Set(collectScreens(app.root).compactMap { node -> String? in
+        if case .screen(let at, _) = node.k { return at }
+        return nil
+    })
+    return app.cells.first { $0.ty == .str && !routeCells.contains($0.id) }?.id
 }
 
 public func isMultiScreen(_ app: IrApp) -> Bool {

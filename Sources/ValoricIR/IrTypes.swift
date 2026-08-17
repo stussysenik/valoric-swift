@@ -178,6 +178,7 @@ public struct ChildEntry: Codable, Sendable, Equatable {
 public indirect enum NodeKind: Codable, Sendable, Equatable {
     case stack(dir: Dir, gap: SpaceRank, kids: [ChildEntry])
     case text(content: String)
+    case textExpr(expr: Expr)
     case button(label: String, act: ActionData)
     case input(cell: CellId, placeholder: String)
     case each(src: CellId, kids: [ChildEntry])
@@ -186,6 +187,17 @@ public indirect enum NodeKind: Codable, Sendable, Equatable {
     case screen(at: CellId, kids: [ChildEntry])
     case checkout(label: String, list: CellId)
     case shader(pipeline: String, threads: String)
+    // ── Document blocks ─────────────────────────────────────────────
+    case doc(kids: [ChildEntry])
+    case heading(level: Int, text: String)
+    case paragraph(text: String)
+    case todo(checked: Bool, text: String)
+    case bullet(text: String)
+    case toggle(collapsed: Bool, text: String, kids: [ChildEntry])
+    case divider
+    case callout(icon: String, text: String)
+    case code(language: String, text: String)
+    case quote(text: String)
 }
 
 public struct Node: Codable, Sendable, Equatable {
@@ -242,6 +254,14 @@ func mutateNodeStyle(_ node: Node, _ nodeId: String, _ style: IrStyle?) -> Node 
         })
     case .screen(_, let kids):
         newK = .screen(at: "", kids: kids.map { entry in
+            ChildEntry(id: entry.id, pos: entry.pos, k: mutateNodeStyle(Node(id: entry.id, k: entry.k, style: entry.style, role: entry.role), nodeId, style).k, style: entry.style, role: entry.role, x: entry.x, y: entry.y, w: entry.w, h: entry.h)
+        })
+    case .doc(let kids):
+        newK = .doc(kids: kids.map { entry in
+            ChildEntry(id: entry.id, pos: entry.pos, k: mutateNodeStyle(Node(id: entry.id, k: entry.k, style: entry.style, role: entry.role), nodeId, style).k, style: entry.style, role: entry.role, x: entry.x, y: entry.y, w: entry.w, h: entry.h)
+        })
+    case .toggle(_, _, let kids):
+        newK = .toggle(collapsed: false, text: "", kids: kids.map { entry in
             ChildEntry(id: entry.id, pos: entry.pos, k: mutateNodeStyle(Node(id: entry.id, k: entry.k, style: entry.style, role: entry.role), nodeId, style).k, style: entry.style, role: entry.role, x: entry.x, y: entry.y, w: entry.w, h: entry.h)
         })
     default:
