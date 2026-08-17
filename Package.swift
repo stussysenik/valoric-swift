@@ -17,13 +17,14 @@ let package = Package(
         .library(name: "ValoricTemplates", targets: ["ValoricTemplates"]),
         .library(name: "ValoricMCP", targets: ["ValoricMCP"]),
         .executable(name: "valoric", targets: ["ValoricCLI"]),
+        .executable(name: "Valoric", targets: ["ValoricApp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/vapor/vapor.git", from: "4.89.0"),
         .package(url: "https://github.com/vapor/leaf.git", from: "4.3.0"),
     ],
     targets: [
-        // ── Kernel: cross-platform, zero dependencies ──────────────────────
+        // Kernel: cross-platform, zero dependencies
         .target(
             name: "ValoricKernel",
             path: "Sources/ValoricKernel"
@@ -34,7 +35,7 @@ let package = Package(
             path: "Tests/ValoricKernelTests"
         ),
 
-        // ── IR: document model, depends on Kernel ──────────────────────────
+        // IR: document model, depends on Kernel
         .target(
             name: "ValoricIR",
             dependencies: ["ValoricKernel"],
@@ -46,11 +47,18 @@ let package = Package(
             path: "Tests/ValoricIRTests"
         ),
 
-        // ── GUI: SwiftUI, Apple platforms only ─────────────────────────────
+        // GUI library: SwiftUI views (excludes the app entry point)
         .target(
             name: "ValoricGUI",
             dependencies: ["ValoricIR"],
-            path: "Sources/ValoricGUI"
+            path: "Sources/ValoricGUI",
+            exclude: ["ValoricApp.swift"]
+        ),
+        // GUI app: the full Valoric.app entry point
+        .executableTarget(
+            name: "ValoricApp",
+            dependencies: ["ValoricGUI"],
+            path: "Sources/ValoricApp"
         ),
         .testTarget(
             name: "ValoricGUITests",
@@ -58,7 +66,7 @@ let package = Package(
             path: "Tests/ValoricGUITests"
         ),
 
-        // ── Server: Vapor relay ────────────────────────────────────────────
+        // Server: Vapor relay
         .target(
             name: "ValoricServer",
             dependencies: [
@@ -69,7 +77,7 @@ let package = Package(
             path: "Sources/ValoricServer"
         ),
 
-        // ── Intents: App Intents generation ────────────────────────────────
+        // Intents: App Intents generation
         .target(
             name: "ValoricIntents",
             dependencies: ["ValoricIR"],
@@ -81,7 +89,7 @@ let package = Package(
             path: "Tests/ValoricIntentsTests"
         ),
 
-        // ── Store: StoreKit 2 B2B generation ───────────────────────────────
+        // Store: StoreKit 2 B2B generation
         .target(
             name: "ValoricStore",
             dependencies: ["ValoricIR"],
@@ -93,7 +101,7 @@ let package = Package(
             path: "Tests/ValoricStoreTests"
         ),
 
-        // ── Templates: app starters ───────────────────────────────────────
+        // Templates: app starters
         .target(
             name: "ValoricTemplates",
             dependencies: ["ValoricIR"],
@@ -105,7 +113,7 @@ let package = Package(
             path: "Tests/ValoricTemplatesTests"
         ),
 
-        // ── MCP: Model Context Protocol server ────────────────────────────
+        // MCP: Model Context Protocol server
         .target(
             name: "ValoricMCP",
             dependencies: ["ValoricKernel", "ValoricIR", "ValoricIntents", "ValoricStore", "ValoricTemplates"],
@@ -117,7 +125,7 @@ let package = Package(
             path: "Tests/ValoricMCPTests"
         ),
 
-        // ── CLI: entry point ───────────────────────────────────────────────
+        // CLI: entry point (macOS links ValoricGUI for live preview)
         .executableTarget(
             name: "ValoricCLI",
             dependencies: [

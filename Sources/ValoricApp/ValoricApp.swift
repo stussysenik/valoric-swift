@@ -2,6 +2,7 @@
 /// One document, three verbs, no export step.
 
 import SwiftUI
+import ValoricGUI
 
 @main
 public struct ValoricApp: App {
