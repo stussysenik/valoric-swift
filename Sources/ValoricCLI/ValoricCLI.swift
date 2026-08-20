@@ -10,10 +10,6 @@ import ValoricStore
 import ValoricTemplates
 import ValoricMCP
 
-#if canImport(AppKit) && canImport(SwiftUI)
-import ValoricGUI
-#endif
-
 @main
 struct ValoricCLI {
     static func main() async throws {
@@ -92,30 +88,12 @@ struct ValoricCLI {
         }
 
         if dumpJson {
-            let store = RuntimeStore(app: ir)
-            print("Cells: \(store.cells)")
+            print("Cells: \(ir.cells.map { "\($0.id): \($0.initial ?? .str("nil"))" })")
             return
         }
 
-        #if canImport(AppKit)
-        if emitXcode {
-            let project = emitXcodeProject(ir, name: "ValoricPreview")
-            let tmp = NSTemporaryDirectory() + "valoric-preview"
-            try? FileManager.default.removeItem(atPath: tmp)
-            try writeXcodeProject(project, to: tmp)
-            print("Xcode project: \(tmp)/\(project.name).xcodeproj")
-            let task = Process()
-            task.launchPath = "/usr/bin/open"
-            task.arguments = ["\(tmp)/\(project.name).xcodeproj"]
-            try? task.run()
-        } else {
-            launchPreview(app: ir, name: file)
-        }
-        #else
-        print("Live preview requires macOS. Use --json for headless state dump.")
-        let store = RuntimeStore(app: ir)
-        print("Cells: \(store.cells)")
-        #endif
+        print("Live preview is available via Valoric.app. Use --json for headless state dump.")
+        print("Cells: \(ir.cells.map { "\($0.id): \($0.initial ?? .str("nil"))" })")
     }
 
     /// Load an IrApp from a JSON file.

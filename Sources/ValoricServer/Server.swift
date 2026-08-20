@@ -27,11 +27,18 @@ public func configure(_ app: Application, port: Int = 4640) throws {
     app.leaf.cache.isEnabled = app.environment.isRelease
     app.views.use(.leaf)
 
+    // Static files (workbench CSS/JS)
+    let publicDir = app.directory.workingDirectory + "Resources/Public"
+    app.middleware.use(FileMiddleware(publicDirectory: publicDir))
+
     // Directory-backed store for persistence
     let store = DirStore(path: "./store")
 
     // In-memory generator store
     let genStore = GenStore()
+
+    // Workbench web UI
+    WorkbenchController().register(app)
 
     // ── Routes ─────────────────────────────────────────────────────────
 

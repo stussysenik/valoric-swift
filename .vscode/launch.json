@@ -39,6 +39,26 @@
             "target": "Valoric",
             "configuration": "release",
             "preLaunchTask": "swift: Build Release Valoric"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:valoric-swift}",
+            "name": "Debug ValoricApp",
+            "target": "ValoricApp",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug ValoricApp"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:valoric-swift}",
+            "name": "Release ValoricApp",
+            "target": "ValoricApp",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release ValoricApp"
         }
     ]
 }

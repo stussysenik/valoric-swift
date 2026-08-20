@@ -2,7 +2,7 @@
 /// Spawns an NSApplication window hosting a LiveIrView bound to a RuntimeStore.
 /// This is the "valoric run" instant preview path.
 
-#if canImport(AppKit) && canImport(SwiftUI)
+#if FALSE  // Preview is now in ValoricApp, not CLI
 
 import AppKit
 import SwiftUI
